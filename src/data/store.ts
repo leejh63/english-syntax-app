@@ -83,6 +83,8 @@ export interface Draft {
   user: Part[]
 }
 
+/** 글자 크기는 0부터 세는 단계로 저장한다. */
+export const FONT_STEPS = 3
 export const getFont = async (db: AppDb): Promise<number | undefined> => (await db.get('settings', 'font')) as number | undefined
 export const setFont = (db: AppDb, font: number) => db.put('settings', font, 'font')
 

@@ -158,12 +158,17 @@ function Main({ boot }: { boot: Boot }) {
       <div class="app">
         <TopBar title="설정" onBack={nav.back} onFont={cycleFont} />
         <SettingsScreen
+          db={db}
           font={font}
           onFont={changeFont}
           marked={Object.keys(progress).length}
           onResetAll={() => {
             setProgress({})
             void clearAllProgress(db)
+          }}
+          onRestored={async () => {
+            setProgress(await loadProgress(db))
+            setFontState((await getFont(db)) ?? font)
           }}
         />
       </div>
