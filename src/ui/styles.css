@@ -131,8 +131,8 @@ button {
 }
 .iconbtn {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
@@ -293,6 +293,84 @@ button {
 .tb.danger {
   border-color: var(--bad);
   color: var(--bad);
+}
+
+/* 팩 관리 */
+.col,
+.panel {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.col {
+  gap: 14px;
+}
+@media (min-width: 600px) {
+  .page.packs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.panel h2,
+.panel h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.panel h3 {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.paste {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 13px/1.5 ui-monospace, "Cascadia Mono", monospace;
+  resize: vertical;
+}
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.file-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.file-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.file .reset {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+.skips {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.summary.bad {
+  border-left-color: var(--bad);
 }
 
 .stage {
@@ -625,7 +703,7 @@ span.tok {
   gap: 6px;
 }
 .tb {
-  height: 44px;
+  height: 48px;
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 10px;

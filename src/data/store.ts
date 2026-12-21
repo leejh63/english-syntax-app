@@ -3,16 +3,17 @@ import type { Item, Part, Progress, ProgressMap, Session } from '../core/index.t
 import type { AppDb, AttemptRecord } from './db.ts'
 
 const SEED = 'seed'
+const SEED_FILE = 'starter.jsonl'
 
 /**
  * 내장 문장을 저장소에 맞춘다. 앱이 새 버전으로 바뀌면 내장 문장도 따라 바뀐다.
  * 다른 출처에서 같은 id로 들어온 문장은 건드리지 않는다.
  */
 export async function syncSeed(db: AppDb, seedText: string): Promise<void> {
-  const { items } = parsePackText(seedText)
+  const { items, skipped } = parsePackText(seedText)
   const tx = db.transaction(['sources', 'items'], 'readwrite')
   const store = tx.objectStore('items')
-  await tx.objectStore('sources').put({ id: SEED, kind: 'seed', name: '내장 문장' })
+  await tx.objectStore('sources').put({ id: SEED, kind: 'seed', name: '내장 문장', files: [{ path: SEED_FILE, skipped: skipped.length }] })
   const keep = new Set(items.map((it) => it.id))
   for (const old of await store.index('sourceId').getAllKeys(SEED)) {
     if (!keep.has(old)) await store.delete(old)
@@ -20,7 +21,7 @@ export async function syncSeed(db: AppDb, seedText: string): Promise<void> {
   for (const [line, it] of items.entries()) {
     const cur = await store.get(it.id)
     if (!cur || cur.sourceId === SEED) {
-      await store.put({ id: it.id, sourceId: SEED, file: 'starter.jsonl', line, level: it.level, raw: toRaw(it) })
+      await store.put({ id: it.id, sourceId: SEED, file: SEED_FILE, line, level: it.level, raw: toRaw(it) })
     }
   }
   await tx.done

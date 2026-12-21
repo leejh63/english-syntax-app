@@ -8,12 +8,18 @@ interface Props {
   idsByLevel: ReadonlyMap<number, string[]>
   progress: ProgressMap
   onOpen: (level: number) => void
+  onPacks: () => void
 }
 
 /** 첫 화면. 레벨마다 문장 수, 정답 수, 틀림 수를 보여 준다. */
-export function LevelList({ idsByLevel, progress, onOpen }: Props) {
+export function LevelList({ idsByLevel, progress, onOpen, onPacks }: Props) {
   return (
     <main class="page">
+      <div class="acts">
+        <button type="button" class="tb" onClick={onPacks}>
+          팩 관리
+        </button>
+      </div>
       <ul class="level-list">
         {LEVELS.map((level) => {
           const st = levelStats(idsByLevel.get(level) ?? [], progress)

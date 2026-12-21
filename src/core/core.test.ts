@@ -237,6 +237,7 @@ describe('팩 읽기: 건너뛰는 규칙', () => {
     expect(r.skipped.map((x) => x.at)).toEqual([2, 3, 4, 5, 6, 8])
     expect(r.skipped[0].reason).toBe('JSON 문법 오류')
     expect(r.skipped[5].reason).toBe('같은 id가 앞에 있음')
+    expect(r.unit).toBe('line')
   })
 
   it('원문만 있는 문장은 주석 대기로 분류한다', () => {
@@ -246,7 +247,11 @@ describe('팩 읽기: 건너뛰는 규칙', () => {
   })
 
   it('JSON 배열과 { items } 객체도 읽는다', () => {
-    expect(parsePackText('[' + good('b1') + ',' + good('b2') + ']').items).toHaveLength(2)
+    const arr = parsePackText('[' + good('b1') + ',{"id":"b2"},' + good('b3') + ']')
+    expect(arr.items).toHaveLength(2)
+    // 배열에서는 줄이 아니라 항목 순서로 센다.
+    expect(arr.unit).toBe('item')
+    expect(arr.skipped.map((x) => x.at)).toEqual([2])
     expect(parsePackText('{"format":1,"items":[' + good('c1') + ']}').items).toHaveLength(1)
   })
 

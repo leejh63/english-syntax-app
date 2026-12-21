@@ -2,11 +2,21 @@ import { openDB } from 'idb'
 import type { DBSchema, IDBPDatabase } from 'idb'
 import type { Part, Progress, RawItem } from '../core/index.ts'
 
+/** 출처 안의 파일 하나. 문장 수와 주석 대기 수는 저장하지 않고 items와 pending에서 센다. */
+export interface FileRecord {
+  path: string
+  /** 가져온 시각(ms). 내장 문장에는 없다. */
+  at?: number
+  /** 가져올 때 건너뛴 문장 수. */
+  skipped: number
+}
+
 /** 문장이 들어온 곳. seed는 앱에 내장된 문장이다. */
 export interface SourceRecord {
   id: string
   kind: 'seed' | 'local' | 'github'
   name: string
+  files: FileRecord[]
 }
 
 export interface ItemRecord {

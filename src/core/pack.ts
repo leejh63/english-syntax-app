@@ -20,6 +20,8 @@ export interface LoadResult {
   items: Item[]
   pending: Pending[]
   skipped: Skipped[]
+  /** at이 세는 것. 줄 단위 파일이면 line, JSON 값 하나로 된 파일이면 item이다. */
+  unit: 'line' | 'item'
 }
 
 /**
@@ -30,7 +32,7 @@ export interface LoadResult {
  * 문제가 있는 문장은 이유와 함께 skipped에 넣고 나머지는 계속 읽는다.
  */
 export function parsePackText(text: string): LoadResult {
-  const res: LoadResult = { items: [], pending: [], skipped: [] }
+  const res: LoadResult = { items: [], pending: [], skipped: [], unit: 'line' }
   const seen = new Set<string>()
   const take = (raw: unknown, at: number) => {
     const p = prepare(raw)
@@ -66,6 +68,7 @@ export function parsePackText(text: string): LoadResult {
       : typeof whole === 'object' && whole !== null && Array.isArray((whole as { items?: unknown }).items)
         ? (whole as { items: unknown[] }).items
         : [whole]
+    res.unit = 'item'
     list.forEach((x, k) => take(x, k + 1))
     return res
   }

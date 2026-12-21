@@ -8,6 +8,7 @@ import { clearDraft, clearProgress, getDraft, getFont, loadItems, loadProgress, 
 import type { Draft } from './data/store.ts'
 import { LevelList } from './ui/LevelList.tsx'
 import { LevelScreen } from './ui/LevelScreen.tsx'
+import { PackScreen } from './ui/PackScreen.tsx'
 import { Solve } from './ui/Solve.tsx'
 import { TopBar } from './ui/TopBar.tsx'
 import { bootView, useNav } from './ui/nav.ts'
@@ -49,9 +50,10 @@ export function App() {
 }
 
 function Main({ boot }: { boot: Boot }) {
-  const { db, items } = boot
+  const { db } = boot
   const nav = useNav(boot.view)
   const view = nav.view
+  const [items, setItems] = useState(boot.items)
   const [progress, setProgress] = useState(boot.progress)
   const [font, setFontState] = useState(boot.font)
   // 같은 문장을 다시 풀 때 풀이 화면을 새로 만들기 위한 번호다.
@@ -83,6 +85,12 @@ function Main({ boot }: { boot: Boot }) {
     void setFont(db, next)
   }
 
+  // 팩을 지우면 그 팩이 덮어썼던 내장 문장을 되살려야 하므로 내장 문장부터 다시 맞춘다.
+  const reloadItems = async () => {
+    await syncSeed(db, seed)
+    setItems(await loadItems(db))
+  }
+
   const begin = (session: Session | null) => {
     if (!session) return
     restore.current = null
@@ -96,7 +104,21 @@ function Main({ boot }: { boot: Boot }) {
     return (
       <div class="app">
         <TopBar title="구문 분석" onFont={cycleFont} />
-        <LevelList idsByLevel={idsByLevel} progress={progress} onOpen={(level) => nav.push({ name: 'level', level })} />
+        <LevelList
+          idsByLevel={idsByLevel}
+          progress={progress}
+          onOpen={(level) => nav.push({ name: 'level', level })}
+          onPacks={() => nav.push({ name: 'packs' })}
+        />
+      </div>
+    )
+  }
+
+  if (view.name === 'packs') {
+    return (
+      <div class="app">
+        <TopBar title="팩 관리" onBack={nav.back} onFont={cycleFont} />
+        <PackScreen db={db} onChanged={reloadItems} />
       </div>
     )
   }
