@@ -114,7 +114,7 @@
 | `pending` | 문장 id | 출처 id, 파일 경로, 파일 안의 순서, 레벨, 원문. 정답 구조가 없는 문장. 출처 id로 찾는 색인이 있다 |
 | `progress` | 문장 id | 상태(정답, 틀림), 시도 횟수, 마지막으로 푼 시각 |
 | `attempts` | 자동 번호 | 문장 id, 시각, 지정한 성분, 맞힌 수와 전체 수, 정답 여부, 정답 보기 여부, 걸린 시간 |
-| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음). 2판에서 두던 `backupFile`은 3판에서 지웠다 |
+| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음), `writeRefused`(이 브라우저가 고른 파일에 쓰는 것을 거부한 적이 있으면 true). 2판에서 두던 `backupFile`은 3판에서 지웠다 |
 | `vocab` | 항목 id | 파일 이름, 파일 안의 순서, 레벨, 파일에서 읽은 원본. 파일 이름으로 찾는 색인이 있다. 저장소 2판에서 추가했다 |
 
 - `items`에는 원본을 저장하고, 앱을 시작할 때 `prepare`로 다시 검증해서 쓴다. 검증 규칙이 바뀌어도 저장된 데이터와 어긋나지 않는다. `vocab`도 같은 방식으로 `prepareVocab`을 쓴다.
@@ -177,7 +177,8 @@ GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS �
 - 고른 파일의 손잡이(`FileSystemFileHandle`)는 저장해 두지 않는다. Android Chrome은 손잡이의 권한을 다음 실행까지 유지하지 않아서(https://issues.chromium.org/issues/40101963), 저장해 둔 손잡이로는 다시 쓰지 못한다.
 - 창을 그냥 닫으면 아무것도 하지 않는다.
 - 창을 열지 못했거나 고른 파일에 쓰지 못하면 까닭을 알리고 내려받기로 백업한다.
-- `showSaveFilePicker`가 없는 브라우저에서는 `syntax-backup-날짜.json`으로 내려받는다.
+- 선택 창은 열어 주면서 쓰기는 거부하는 브라우저가 있다(`createWritable`이 `NotAllowedError`). 고르기 전에는 알 수 없고 고르면 빈 파일이 남으므로, 한 번 거부당하면 `settings`의 `writeRefused`에 적어 두고 그 브라우저에서는 창을 다시 열지 않는다. 백업 파일에는 넣지 않는다.
+- `showSaveFilePicker`가 없거나 `writeRefused`가 적힌 브라우저에서는 `syntax-backup-날짜.json`으로 내려받는다.
 
 ### 복원
 

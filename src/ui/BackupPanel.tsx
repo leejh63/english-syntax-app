@@ -1,5 +1,5 @@
-import { useRef, useState } from 'preact/hooks'
-import { canPickFile, pickSaveFile, writeFile } from '../data/backup-file.ts'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { canPickFile, isEmptyFile, isWriteRefusal, markWriteRefused, pickSaveFile, wasWriteRefused, writeFile } from '../data/backup-file.ts'
 import { exportBackup, readBackup, restoreBackup } from '../data/backup.ts'
 import type { AppDb } from '../data/db.ts'
 import { stamp } from './text.ts'
@@ -28,11 +28,17 @@ interface Props {
  * 복원은 파일 입력으로 고른다.
  */
 export function BackupPanel({ db, onRestored }: Props) {
-  const pickable = canPickFile()
+  // 이 브라우저가 고른 파일에 쓰는 것을 거부한 적이 있는지. 읽기 전에는 null이다.
+  const [refused, setRefused] = useState<boolean | null>(null)
+  const pickable = canPickFile() && refused === false
   const [busy, setBusy] = useState(false)
   // 백업이나 복원의 결과.
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const picker = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    void wasWriteRefused(db).then(setRefused)
+  }, [db])
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true)
@@ -66,7 +72,14 @@ export function BackupPanel({ db, onRestored }: Props) {
           setNote({ ok: true, text: `${handle.name}에 ${what}를 백업했습니다.` })
           return
         } catch (err) {
-          failed = `고른 파일에 쓰지 못했습니다(${reason(err)}). `
+          if (isWriteRefusal(err)) {
+            await markWriteRefused(db)
+            setRefused(true)
+            const empty = (await isEmptyFile(handle)) ? ` 방금 고른 파일(${handle.name})은 비어 있으니 지워도 됩니다.` : ''
+            failed = `이 브라우저가 고른 파일에 쓰는 것을 허용하지 않습니다.${empty} 다음부터는 내려받기로 백업합니다. `
+          } else {
+            failed = `고른 파일에 쓰지 못했습니다(${reason(err)}). `
+          }
         }
       }
       download('syntax-backup-' + stamp(b.exportedAt).slice(0, 10) + '.json', text)
@@ -101,10 +114,11 @@ export function BackupPanel({ db, onRestored }: Props) {
       <h2>백업</h2>
       <p class="level-count">정답과 틀림 표시, 풀이 기록, 글자 크기를 파일로 저장합니다. 문장과 단어장은 넣지 않습니다.</p>
       {pickable && <p class="level-count">백업할 때 전에 만든 백업 파일을 골라 덮어쓰면 파일이 늘지 않습니다.</p>}
+      {refused && <p class="level-count">이 브라우저는 고른 파일에 쓰는 것을 허용하지 않아 내려받기로 백업합니다.</p>}
       {/* accept를 두지 않는다. Android의 파일 선택기는 파일의 종류를 다르게 알고 있으면 고를 수 없게 막는다. */}
       <input ref={picker} type="file" hidden onChange={(e) => restore(e.currentTarget)} />
       <div class="acts">
-        <button type="button" class="tb" disabled={busy} onClick={() => void backup()}>
+        <button type="button" class="tb" disabled={busy || refused === null} onClick={() => void backup()}>
           백업
         </button>
         <button type="button" class="tb" disabled={busy} onClick={() => picker.current?.click()}>
