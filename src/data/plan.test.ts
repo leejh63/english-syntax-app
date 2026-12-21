@@ -5,7 +5,7 @@ import { planImport, sourceViews } from './plan.ts'
 const line = (id: string) => JSON.stringify({ id, level: 3, text: 'A b c.', parse: '[S A] [V b] [O c].', ko: '가' })
 const bare = (id: string) => JSON.stringify({ id, level: 3, text: 'Only the sentence.' })
 
-describe('가져오기 계획', () => {
+describe('받은 파일을 저장하는 계획', () => {
   it('처음 들어온 문장은 추가, 풀이 목록에 있던 id는 갱신으로 센다', () => {
     const p = planImport('a.jsonl', parsePackText([line('x1'), line('x2'), line('x3')].join('\n')), new Set(['x2']), [])
     expect(p.store).toBe(true)
@@ -39,20 +39,20 @@ describe('가져오기 계획', () => {
 })
 
 describe('출처별 목록', () => {
-  it('내장, 붙여넣기와 파일 순으로 놓고 파일마다 지금 들어 있는 문장 수를 센다', () => {
+  it('내장, GitHub 순으로 놓고 파일마다 지금 들어 있는 문장 수를 센다', () => {
     const views = sourceViews(
       [
-        { id: 'local', kind: 'local', name: '붙여넣기와 파일', files: [{ path: 'b.jsonl', at: 2, skipped: 1 }, { path: 'a.jsonl', at: 1, skipped: 0 }] },
+        { id: 'github', kind: 'github', name: 'GitHub', files: [{ path: 'b.jsonl', at: 2, skipped: 1 }, { path: 'a.jsonl', at: 1, skipped: 0 }] },
         { id: 'seed', kind: 'seed', name: '내장 문장', files: [{ path: 'starter.jsonl', skipped: 0 }] },
       ],
       [
         { sourceId: 'seed', file: 'starter.jsonl' },
-        { sourceId: 'local', file: 'a.jsonl' },
-        { sourceId: 'local', file: 'a.jsonl' },
+        { sourceId: 'github', file: 'a.jsonl' },
+        { sourceId: 'github', file: 'a.jsonl' },
       ],
-      [{ sourceId: 'local', file: 'b.jsonl' }],
+      [{ sourceId: 'github', file: 'b.jsonl' }],
     )
-    expect(views.map((v) => v.id)).toEqual(['seed', 'local'])
+    expect(views.map((v) => v.id)).toEqual(['seed', 'github'])
     expect(views[0].files).toEqual([{ path: 'starter.jsonl', skipped: 0, items: 1, pending: 0 }])
     expect(views[1].files).toEqual([
       { path: 'a.jsonl', at: 1, skipped: 0, items: 2, pending: 0 },

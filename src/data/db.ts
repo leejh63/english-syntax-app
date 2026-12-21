@@ -5,18 +5,18 @@ import type { Part, Progress, RawItem } from '../core/index.ts'
 /** 출처 안의 파일 하나. 문장 수와 주석 대기 수는 저장하지 않고 items와 pending에서 센다. */
 export interface FileRecord {
   path: string
-  /** 가져온 시각(ms). 내장 문장에는 없다. */
+  /** 받은 시각(ms). 내장 문장에는 없다. */
   at?: number
-  /** 가져올 때 건너뛴 문장 수. */
+  /** 받을 때 건너뛴 문장 수. */
   skipped: number
-  /** GitHub가 준 변경 식별값. 저장소의 값과 다르면 다시 받는다. GitHub 출처에만 있다. */
+  /** GitHub가 준 변경 식별값. 저장소의 값과 다르면 다시 받는다. 내장 문장에는 없다. */
   sha?: string
 }
 
-/** 문장이 들어온 곳. seed는 앱에 내장된 문장이다. */
+/** 문장이 들어온 곳. seed는 앱에 내장된 문장, github는 문장 저장소에서 받은 문장이다. */
 export interface SourceRecord {
   id: string
-  kind: 'seed' | 'local' | 'github'
+  kind: 'seed' | 'github'
   name: string
   files: FileRecord[]
 }

@@ -1,5 +1,5 @@
 import type { AppDb } from './db.ts'
-import { GITHUB, importText, removePack } from './packs.ts'
+import { importFile, removeFile, storedFiles } from './packs.ts'
 import type { FileReport } from './plan.ts'
 import { contentsUrl, explainFailure, packFiles, planSync } from './sync.ts'
 import type { GithubConfig } from './sync.ts'
@@ -42,14 +42,14 @@ export async function syncGithub(db: AppDb, cfg: GithubConfig): Promise<SyncRepo
   const report: SyncReport = { files: [], unchanged: 0, removed: [] }
   try {
     const remote = packFiles(await (await request(cfg)).json())
-    const plan = planSync(remote, (await db.get('sources', GITHUB.id))?.files ?? [])
+    const plan = planSync(remote, await storedFiles(db))
     report.unchanged = plan.unchanged
     for (const f of plan.fetch) {
       const text = await (await request(cfg, f.name)).text()
-      report.files.push(await importText(db, GITHUB, f.name, text, { at: Date.now(), sha: f.sha }))
+      report.files.push(await importFile(db, f.name, text, { at: Date.now(), sha: f.sha }))
     }
     for (const file of plan.remove) {
-      await removePack(db, GITHUB.id, file)
+      await removeFile(db, file)
       report.removed.push(file)
     }
   } catch (err) {

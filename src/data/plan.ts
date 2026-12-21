@@ -1,7 +1,7 @@
 import type { LoadResult, Skipped } from '../core/index.ts'
 import type { FileRecord, SourceRecord } from './db.ts'
 
-/** 파일 하나를 가져온 결과. 가져오기 보고서에 쓴다. */
+/** 파일 하나를 받아 저장한 결과. 업데이트 결과에 쓴다. */
 export interface FileReport {
   file: string
   /** 풀이 목록에 새로 들어온 문장 수. */
@@ -27,9 +27,9 @@ export interface ImportPlan {
 
 /**
  * 파일 하나를 읽은 결과로 저장소를 어떻게 바꿀지 정한다.
- * 같은 출처의 같은 파일을 다시 가져오면 그 파일의 내용이 새 내용으로 바뀐다.
- * @param known 가져오기 전에 풀이 목록에 있던 문장 id
- * @param owned 같은 출처의 같은 파일에서 전에 들어온 문장 id. 주석 대기 문장도 포함한다
+ * 같은 파일을 다시 받으면 그 파일의 내용이 새 내용으로 바뀐다.
+ * @param known 받기 전에 풀이 목록에 있던 문장 id
+ * @param owned 같은 파일에서 전에 들어온 문장 id. 주석 대기 문장도 포함한다
  */
 export function planImport(file: string, loaded: LoadResult, known: ReadonlySet<string>, owned: readonly string[]): ImportPlan {
   const store = loaded.items.length + loaded.pending.length > 0
@@ -65,7 +65,7 @@ export interface SourceView {
   files: FileView[]
 }
 
-const KIND_ORDER: SourceRecord['kind'][] = ['seed', 'local', 'github']
+const KIND_ORDER: SourceRecord['kind'][] = ['seed', 'github']
 
 interface Owned {
   sourceId: string

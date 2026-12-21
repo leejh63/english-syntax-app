@@ -9,11 +9,10 @@ export function words(item: Item, s: number, e: number, max = 0): string {
 }
 
 /** 시각을 2026-12-21 22:30 모양으로. */
-export function stamp(at: number, seconds = false): string {
+export function stamp(at: number): string {
   const d = new Date(at)
   const two = (n: number) => String(n).padStart(2, '0')
-  const day = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
-  return `${day} ${two(d.getHours())}:${two(d.getMinutes())}` + (seconds ? ':' + two(d.getSeconds()) : '')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`
 }
 
 /** 떨어져 있는 단어 번호들을 글자로. 이어지지 않는 곳에 …를 넣는다. */

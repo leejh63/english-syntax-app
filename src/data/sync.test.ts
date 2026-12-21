@@ -63,12 +63,6 @@ describe('GitHub 파일 목록', () => {
       unchanged: 1,
     })
   })
-
-  it('변경 식별값이 지워진 파일은 다시 받는다', () => {
-    const plan = planSync([{ name: 'level-01.jsonl', sha: 'a' }], [{ path: 'level-01.jsonl', at: 1, skipped: 0 }])
-    expect(plan.fetch).toHaveLength(1)
-    expect(plan.unchanged).toBe(0)
-  })
 })
 
 describe('GitHub 오류 설명', () => {

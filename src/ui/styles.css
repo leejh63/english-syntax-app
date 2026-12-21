@@ -311,17 +311,6 @@ button {
   font-size: 13px;
   color: var(--quiet);
 }
-.paste {
-  width: 100%;
-  min-height: 120px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  font: 13px/1.5 ui-monospace, "Cascadia Mono", monospace;
-  resize: vertical;
-}
 .files {
   list-style: none;
   margin: 0;
@@ -348,10 +337,6 @@ button {
 .file-name {
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-.file .reset {
-  flex-basis: 100%;
-  margin-top: 0;
 }
 .skips {
   margin: 4px 0 0;
