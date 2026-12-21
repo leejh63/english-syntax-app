@@ -25,7 +25,7 @@
 
 - `src/core`: `parsePackText`(팩 읽기와 건너뛰기), `prepare`(문장 검증), `parseMarked`(표기 해석), `gradeItem`(채점). 테스트 28개.
 - `src/core/vocab.ts`(단어장 항목 검증과 파일 읽기. 테스트 8개), `src/ui/VocabScreen.tsx`: 작업 순서 6번의 결과다.
-- `src/data/backup.ts`(백업 파일 만들기, 읽기, 합치기. 테스트 5개), `src/data/backup-file.ts`(정해 둔 백업 파일에 쓰고 읽기), `src/ui/BackupPanel.tsx`: 작업 순서 7번의 결과다.
+- `src/data/backup.ts`(백업 파일 만들기, 읽기, 합치기. 테스트 5개), `src/data/backup-file.ts`(백업을 저장할 파일 고르기와 쓰기), `src/ui/BackupPanel.tsx`: 작업 순서 7번의 결과다.
 - `src/ui`: 풀이 화면(`Solve`, `Sentence`, `Result`)과 풀이 상태(`solve-state`). 작업 순서 1번의 결과다. 테스트 8개.
 - `src/core/session.ts`: 시작 방식별 문장 순서, 진도 계산, 기록 초기화 대상. 테스트 10개.
 - `src/data`: IndexedDB 구조(`db.ts`)와 읽고 쓰는 함수(`store.ts`). 작업 순서 3번의 결과다.
@@ -114,7 +114,7 @@
 | `pending` | 문장 id | 출처 id, 파일 경로, 파일 안의 순서, 레벨, 원문. 정답 구조가 없는 문장. 출처 id로 찾는 색인이 있다 |
 | `progress` | 문장 id | 상태(정답, 틀림), 시도 횟수, 마지막으로 푼 시각 |
 | `attempts` | 자동 번호 | 문장 id, 시각, 지정한 성분, 맞힌 수와 전체 수, 정답 여부, 정답 보기 여부, 걸린 시간 |
-| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음), `backupFile`(정해 둔 백업 파일의 손잡이와 마지막 백업 시각) |
+| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음). 2판에서 두던 `backupFile`은 3판에서 지웠다 |
 | `vocab` | 항목 id | 파일 이름, 파일 안의 순서, 레벨, 파일에서 읽은 원본. 파일 이름으로 찾는 색인이 있다. 저장소 2판에서 추가했다 |
 
 - `items`에는 원본을 저장하고, 앱을 시작할 때 `prepare`로 다시 검증해서 쓴다. 검증 규칙이 바뀌어도 저장된 데이터와 어긋나지 않는다. `vocab`도 같은 방식으로 `prepareVocab`을 쓴다.
@@ -169,24 +169,19 @@ GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS �
 
 문장과 단어장은 넣지 않는다. 문장 저장소에서 다시 받는다.
 
-### 백업 파일을 하나 정해 두는 방식
+### 백업
 
-백업할 때마다 파일이 늘지 않고 복원할 때 파일을 다시 찾지 않도록, 백업 파일 하나를 정해 두고 그 파일을 덮어쓴다. File System Access API를 쓴다. Android Chrome은 132부터 지원한다(https://developer.chrome.com/docs/capabilities/web-apis/file-system-access). `showSaveFilePicker`와 `showOpenFilePicker`가 있으면 이 방식을 쓴다.
+백업할 때마다 파일이 늘지 않도록, 저장할 파일을 파일 선택 창(`showSaveFilePicker`)으로 고르게 한다. 전에 만든 백업 파일을 고르면 덮어쓴다. Android Chrome은 132부터 지원한다(https://developer.chrome.com/docs/capabilities/web-apis/file-system-access).
 
-- 정해 둔 파일이 없을 때: 새 백업 파일 만들기, 있는 백업 파일 열기.
-  - 새 백업 파일 만들기: 둘 곳과 이름을 고르게 하고(`syntax-backup.json`) 바로 백업한다.
-  - 있는 백업 파일 열기: 고른 파일에서 복원한다. 백업 파일이 맞을 때만 그 파일을 정해 둔다. 기기를 바꿨거나 브라우저 데이터를 지운 뒤에 쓴다.
-- 정해 둔 파일이 있을 때: 파일 이름과 마지막 백업 시각을 보여 주고, 지금 백업, 복원, 연결 끊기를 둔다.
-  - 지금 백업: 이 기기의 기록으로 그 파일을 덮어쓴다.
-  - 복원: 그 파일을 읽어 이 기기의 기록에 합친다.
-  - 연결 끊기: 정해 둔 파일을 잊는다. 파일은 지우지 않는다.
-- 파일의 손잡이(`FileSystemFileHandle`)를 `settings`의 `backupFile`에 저장한다. 앱을 다시 열면 권한이 풀려 있을 수 있으므로, 쓰거나 읽기 전에 `queryPermission`으로 확인하고 필요하면 `requestPermission`으로 묻는다. 버튼을 누른 직후에만 물을 수 있다.
-- 파일 선택 창을 그냥 닫으면 아무것도 바꾸지 않는다.
+- 버튼을 누르면 먼저 창을 연다. 버튼을 누른 직후에만 열 수 있다. 제안하는 이름은 `syntax-backup.json`이다.
+- 고른 파일의 손잡이(`FileSystemFileHandle`)는 저장해 두지 않는다. Android Chrome은 손잡이의 권한을 다음 실행까지 유지하지 않아서(https://issues.chromium.org/issues/40101963), 저장해 둔 손잡이로는 다시 쓰지 못한다.
+- 창을 그냥 닫으면 아무것도 하지 않는다.
+- 창을 열지 못했거나 고른 파일에 쓰지 못하면 까닭을 알리고 내려받기로 백업한다.
+- `showSaveFilePicker`가 없는 브라우저에서는 `syntax-backup-날짜.json`으로 내려받는다.
 
-### 이 방식을 지원하지 않는 브라우저
+### 복원
 
-- 내보내기: `syntax-backup-날짜.json`으로 내려받는다.
-- 복원: 파일을 골라 이 기기의 기록에 합친다.
+파일 입력(`<input type="file">`)으로 고른 파일을 이 기기의 기록에 합친다.
 
 ### 합치는 규칙
 

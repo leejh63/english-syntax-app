@@ -80,9 +80,9 @@ interface Schema extends DBSchema {
 export type AppDb = IDBPDatabase<Schema>
 
 export function openAppDb(): Promise<AppDb> {
-  return openDB<Schema>('english-syntax-app', 2, {
+  return openDB<Schema>('english-syntax-app', 3, {
     // 이미 쓰고 있는 기기는 자기 판 다음부터만 거친다.
-    upgrade(db, oldVersion) {
+    upgrade(db, oldVersion, _newVersion, tx) {
       if (oldVersion < 1) {
         db.createObjectStore('sources', { keyPath: 'id' })
         db.createObjectStore('items', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
@@ -92,6 +92,8 @@ export function openAppDb(): Promise<AppDb> {
         db.createObjectStore('settings')
       }
       if (oldVersion < 2) db.createObjectStore('vocab', { keyPath: 'id' }).createIndex('file', 'file')
+      // 2판에서 저장해 두던 백업 파일의 손잡이를 지운다. 3판부터 저장하지 않는다.
+      if (oldVersion < 3) void tx.objectStore('settings').delete('backupFile')
     },
   })
 }
