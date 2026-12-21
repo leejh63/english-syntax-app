@@ -1,7 +1,7 @@
 import type { AppDb } from './db.ts'
-import { importFile, removeFile, storedFiles } from './packs.ts'
+import { importFile, importVocabFile, removeFile, storedFiles } from './packs.ts'
 import type { FileReport } from './plan.ts'
-import { contentsUrl, explainFailure, packFiles, planSync } from './sync.ts'
+import { contentsUrl, explainFailure, fileKind, planSync, remoteFiles } from './sync.ts'
 
 /** 업데이트 확인 한 번의 결과. */
 export interface SyncReport {
@@ -33,18 +33,19 @@ async function request(file?: string): Promise<Response> {
 }
 
 /**
- * 문장 저장소의 문장 파일을 확인해 바뀐 파일만 받는다. 저장소에서 사라진 파일의 문장은 지운다.
+ * 문장 저장소의 문장 파일과 단어장 파일을 확인해 바뀐 파일만 받는다. 저장소에서 사라진 파일의 내용은 지운다.
  * 도중에 실패하면 그때까지 받은 것은 두고 이유를 error에 담는다.
  */
 export async function syncGithub(db: AppDb): Promise<SyncReport> {
   const report: SyncReport = { files: [], unchanged: 0, removed: [] }
   try {
-    const remote = packFiles(await (await request()).json())
+    const remote = remoteFiles(await (await request()).json())
     const plan = planSync(remote, await storedFiles(db))
     report.unchanged = plan.unchanged
     for (const f of plan.fetch) {
       const text = await (await request(f.name)).text()
-      report.files.push(await importFile(db, f.name, text, { at: Date.now(), sha: f.sha }))
+      const save = fileKind(f.name) === 'vocab' ? importVocabFile : importFile
+      report.files.push(await save(db, f.name, text, { at: Date.now(), sha: f.sha }))
     }
     for (const file of plan.remove) {
       await removeFile(db, file)

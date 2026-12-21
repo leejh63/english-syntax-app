@@ -1,10 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import seed from './seed/starter.jsonl?raw'
 import { advance, applyAttempt, currentId, recordResult, resetTargets, sessionSummary, startSession } from './core/index.ts'
-import type { Grade, Item, Mode, Part, ProgressMap, ResetScope, Session } from './core/index.ts'
+import type { Grade, Item, Mode, Part, ProgressMap, ResetScope, Session, VocabEntry } from './core/index.ts'
 import { openAppDb } from './data/db.ts'
 import type { AppDb } from './data/db.ts'
-import { clearAllProgress, clearDraft, clearProgress, getDraft, getFont, loadItems, loadProgress, saveAttempt, setDraft, setFont, syncSeed } from './data/store.ts'
+import {
+  clearAllProgress,
+  clearDraft,
+  clearProgress,
+  getDraft,
+  getFont,
+  loadItems,
+  loadProgress,
+  loadVocab,
+  saveAttempt,
+  setDraft,
+  setFont,
+  syncSeed,
+} from './data/store.ts'
 import type { Draft } from './data/store.ts'
 import { LevelList } from './ui/LevelList.tsx'
 import { LevelScreen } from './ui/LevelScreen.tsx'
@@ -12,6 +25,7 @@ import { PackScreen } from './ui/PackScreen.tsx'
 import { SettingsScreen } from './ui/SettingsScreen.tsx'
 import { Solve } from './ui/Solve.tsx'
 import { TopBar } from './ui/TopBar.tsx'
+import { VocabScreen } from './ui/VocabScreen.tsx'
 import { bootView, useNav } from './ui/nav.ts'
 import type { View } from './ui/nav.ts'
 
@@ -22,6 +36,7 @@ const MODE_LABEL: Record<Mode, string> = { seq: '순서대로', random: '무작�
 interface Boot {
   db: AppDb
   items: Item[]
+  vocab: VocabEntry[]
   progress: ProgressMap
   font: number
   /** 풀다가 닫은 묶음. 그 문장이 아직 있을 때만 쓴다. */
@@ -32,12 +47,12 @@ interface Boot {
 async function boot(): Promise<Boot> {
   const db = await openAppDb()
   await syncSeed(db, seed)
-  const [items, progress, font, saved] = await Promise.all([loadItems(db), loadProgress(db), getFont(db), getDraft(db)])
+  const [items, vocab, progress, font, saved] = await Promise.all([loadItems(db), loadVocab(db), loadProgress(db), getFont(db), getDraft(db)])
   const draft = saved && items.some((it) => it.id === currentId(saved.session)) ? saved : null
   if (saved && !draft) await clearDraft(db)
   // 브라우저가 저장소를 임의로 비우지 않도록 요청한다. 거절되어도 앱은 동작한다.
   void navigator.storage?.persist?.()
-  return { db, items, progress, font: font ?? 1, draft, view: bootView(draft?.session ?? null) }
+  return { db, items, vocab, progress, font: font ?? 1, draft, view: bootView(draft?.session ?? null) }
 }
 
 export function App() {
@@ -55,6 +70,7 @@ function Main({ boot }: { boot: Boot }) {
   const nav = useNav(boot.view)
   const view = nav.view
   const [items, setItems] = useState(boot.items)
+  const [vocab, setVocab] = useState(boot.vocab)
   const [progress, setProgress] = useState(boot.progress)
   const [font, setFontState] = useState(boot.font)
   // 같은 문장을 다시 풀 때 풀이 화면을 새로 만들기 위한 번호다.
@@ -69,6 +85,17 @@ function Main({ boot }: { boot: Boot }) {
     for (const it of items) map.set(it.level, [...(map.get(it.level) ?? []), it.id])
     return map
   }, [items])
+
+  const vocabByLevel = useMemo(() => {
+    const map = new Map<number, VocabEntry[]>()
+    for (const v of vocab) map.set(v.level, [...(map.get(v.level) ?? []), v])
+    return map
+  }, [vocab])
+  const vocabByItem = useMemo(() => {
+    const map = new Map<string, VocabEntry[]>()
+    for (const v of vocab) map.set(v.from, [...(map.get(v.from) ?? []), v])
+    return map
+  }, [vocab])
 
   useEffect(() => {
     document.documentElement.style.setProperty('--fs', FONT_SIZES[font])
@@ -86,10 +113,11 @@ function Main({ boot }: { boot: Boot }) {
   }
   const cycleFont = () => changeFont((font + 1) % FONT_SIZES.length)
 
-  // 팩을 지우면 그 팩이 덮어썼던 내장 문장을 되살려야 하므로 내장 문장부터 다시 맞춘다.
+  // 저장소에서 파일이 사라지면 그 파일이 덮어썼던 내장 문장을 되살려야 하므로 내장 문장부터 다시 맞춘다.
   const reloadItems = async () => {
     await syncSeed(db, seed)
     setItems(await loadItems(db))
+    setVocab(await loadVocab(db))
   }
 
   const begin = (session: Session | null) => {
@@ -162,7 +190,18 @@ function Main({ boot }: { boot: Boot }) {
           onStart={(mode) => begin(startSession(level, mode, ids, progress))}
           onPick={(id) => begin(startSession(level, 'seq', ids, progress, { from: id }))}
           onReset={reset}
+          vocabCount={vocabByLevel.get(level)?.length ?? 0}
+          onVocab={() => nav.push({ name: 'vocab', level })}
         />
+      </div>
+    )
+  }
+
+  if (view.name === 'vocab') {
+    return (
+      <div class="app">
+        <TopBar title={'레벨 ' + view.level + ' 단어장'} onBack={nav.back} onFont={cycleFont} />
+        <VocabScreen entries={vocabByLevel.get(view.level) ?? []} items={byId} />
       </div>
     )
   }
@@ -207,6 +246,7 @@ function Main({ boot }: { boot: Boot }) {
       <Solve
         key={item.id + ':' + round}
         item={item}
+        vocab={vocabByItem.get(item.id) ?? []}
         meta={MODE_LABEL[session.mode] + ' · ' + (session.pos + 1) + ' / ' + session.queue.length}
         initialUser={restore.current?.id === item.id && round === 0 ? restore.current.user : []}
         nextLabel={next ? '다음 문장' : '마치기'}

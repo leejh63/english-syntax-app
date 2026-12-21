@@ -38,6 +38,15 @@ describe('받은 파일을 저장하는 계획', () => {
   })
 })
 
+describe('단어장 파일을 저장하는 계획', () => {
+  it('항목을 문장과 같은 방식으로 추가, 갱신, 지움으로 센다', () => {
+    const p = planImport('vocab-01.jsonl', { items: [{ id: 'V1' }, { id: 'V2' }], pending: [], skipped: [], unit: 'line' }, new Set(['V2', 'V3']), ['V2', 'V3'])
+    expect(p.store).toBe(true)
+    expect(p.remove).toEqual(['V3'])
+    expect(p.report).toMatchObject({ added: 1, updated: 1, pending: 0, removed: 1 })
+  })
+})
+
 describe('출처별 목록', () => {
   it('내장, GitHub 순으로 놓고 파일마다 지금 들어 있는 문장 수를 센다', () => {
     const views = sourceViews(
@@ -51,12 +60,13 @@ describe('출처별 목록', () => {
         { sourceId: 'github', file: 'a.jsonl' },
       ],
       [{ sourceId: 'github', file: 'b.jsonl' }],
+      [{ sourceId: 'github', file: 'b.jsonl' }, { sourceId: 'github', file: 'b.jsonl' }],
     )
     expect(views.map((v) => v.id)).toEqual(['seed', 'github'])
-    expect(views[0].files).toEqual([{ path: 'starter.jsonl', skipped: 0, items: 1, pending: 0 }])
+    expect(views[0].files).toEqual([{ path: 'starter.jsonl', skipped: 0, items: 1, pending: 0, vocab: 0 }])
     expect(views[1].files).toEqual([
-      { path: 'a.jsonl', at: 1, skipped: 0, items: 2, pending: 0 },
-      { path: 'b.jsonl', at: 2, skipped: 1, items: 0, pending: 1 },
+      { path: 'a.jsonl', at: 1, skipped: 0, items: 2, pending: 0, vocab: 0 },
+      { path: 'b.jsonl', at: 2, skipped: 1, items: 0, pending: 1, vocab: 2 },
     ])
   })
 })

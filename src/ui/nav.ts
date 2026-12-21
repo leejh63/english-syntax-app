@@ -7,6 +7,7 @@ export type View =
   | { name: 'packs' }
   | { name: 'settings' }
   | { name: 'level'; level: number }
+  | { name: 'vocab'; level: number }
   | { name: 'solve'; session: Session }
 
 const ROOT: View = { name: 'levels' }

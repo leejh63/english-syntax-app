@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'preact/hooks'
 import { ROLES } from '../core/index.ts'
-import type { Grade, Item, Part } from '../core/index.ts'
+import type { Grade, Item, Part, VocabEntry } from '../core/index.ts'
 import { Result } from './Result.tsx'
 import { Sentence } from './Sentence.tsx'
 import type { ViewPart } from './Sentence.tsx'
@@ -12,6 +12,8 @@ export const WIDE_QUERY = '(min-width:600px)'
 
 interface Props {
   item: Item
+  /** 이 문장에서 나온 단어장 항목. 채점 뒤에 보여 준다. */
+  vocab: VocabEntry[]
   /** 문장 위에 적는 위치 표시. 예: 순서대로 · 3 / 12 */
   meta: string
   /** 이어서 풀 때 되살릴 성분. */
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** 문장 하나의 풀이 화면. 문장이 바뀌거나 다시 풀 때는 key를 바꿔 새로 만든다. */
-export function Solve({ item, meta, initialUser, nextLabel, onDraft, onGraded, onRetry, onNext }: Props) {
+export function Solve({ item, vocab, meta, initialUser, nextLabel, onDraft, onGraded, onRetry, onNext }: Props) {
   const [st, dispatch] = useReducer(solveReducer, initialUser, initSolve)
   const sideRef = useRef<HTMLElement>(null)
   const startedAt = useRef(Date.now())
@@ -95,7 +97,7 @@ export function Solve({ item, meta, initialUser, nextLabel, onDraft, onGraded, o
 
         <aside class="side" ref={sideRef} aria-label="지정한 성분과 결과">
           {res ? (
-            <Result item={item} res={res} />
+            <Result item={item} res={res} vocab={vocab} />
           ) : (
             <>
               <div class="only-wide">

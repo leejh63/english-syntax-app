@@ -1,5 +1,5 @@
-import { parsePackText, prepare, toRaw } from '../core/index.ts'
-import type { Item, Part, Progress, ProgressMap, Session } from '../core/index.ts'
+import { parsePackText, prepare, prepareVocab, toRaw } from '../core/index.ts'
+import type { Item, Part, Progress, ProgressMap, Session, VocabEntry } from '../core/index.ts'
 import type { AppDb, AttemptRecord } from './db.ts'
 
 const SEED = 'seed'
@@ -36,6 +36,19 @@ export async function loadItems(db: AppDb): Promise<Item[]> {
     const p = prepare(r.raw)
     if (p.kind === 'item') out.push(p.item)
     else console.warn('저장된 문장을 쓸 수 없음', r.id, p.kind === 'error' ? p.error : '정답 구조 없음')
+  }
+  return out
+}
+
+/** 저장된 단어장 항목을 다시 검증해 돌려준다. 순서가 단어장에 나오는 순서다. */
+export async function loadVocab(db: AppDb): Promise<VocabEntry[]> {
+  const recs = await db.getAll('vocab')
+  recs.sort((x, y) => x.file.localeCompare(y.file) || x.line - y.line)
+  const out: VocabEntry[] = []
+  for (const r of recs) {
+    const p = prepareVocab(r.raw)
+    if (p.kind === 'entry') out.push(p.entry)
+    else console.warn('저장된 단어장 항목을 쓸 수 없음', r.id, p.error)
   }
   return out
 }

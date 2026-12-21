@@ -78,7 +78,15 @@ export function parseMarked(src: string): Parsed {
   }
 }
 
-const bare = (w: string) => w.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, '')
+/** 글의 앞뒤에 붙은 문장부호를 떼어 [앞, 가운데, 뒤]로 나눈다. */
+export function splitPunct(s: string): [string, string, string] {
+  const lead = /^[^A-Za-z0-9']*/.exec(s)?.[0] ?? ''
+  const rest = s.slice(lead.length)
+  const tail = /[^A-Za-z0-9']*$/.exec(rest)?.[0] ?? ''
+  return [lead, rest.slice(0, rest.length - tail.length), tail]
+}
+
+const bare = (w: string) => splitPunct(w)[1]
 
 /** 문장에서 구(phrase)가 처음 나오는 단어 범위. 앞뒤 문장부호는 무시한다. */
 export function findPhrase(tokens: string[], phrase: string): [number, number] | null {

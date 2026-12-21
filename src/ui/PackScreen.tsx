@@ -3,7 +3,7 @@ import type { AppDb } from '../data/db.ts'
 import { syncGithub } from '../data/github.ts'
 import { listSources } from '../data/packs.ts'
 import type { FileReport, SourceView } from '../data/plan.ts'
-import { PACKS } from '../data/sync.ts'
+import { PACKS, fileKind } from '../data/sync.ts'
 import { stamp } from './text.ts'
 
 interface Props {
@@ -78,9 +78,11 @@ export function PackScreen({ db, onChanged }: Props) {
                   <div class="file-info">
                     <span class="file-name">{r.file}</span>
                     <span class="level-count">
-                      {stored(r)
-                        ? `추가 ${r.added} · 갱신 ${r.updated} · 주석 대기 ${r.pending} · 지움 ${r.removed} · 건너뜀 ${r.skipped.length}`
-                        : `읽을 수 있는 문장이 없어 저장하지 않았습니다. 건너뜀 ${r.skipped.length}`}
+                      {!stored(r)
+                        ? `읽을 수 있는 내용이 없어 저장하지 않았습니다. 건너뜀 ${r.skipped.length}`
+                        : fileKind(r.file) === 'vocab'
+                          ? `추가 ${r.added} · 갱신 ${r.updated} · 지움 ${r.removed} · 건너뜀 ${r.skipped.length}`
+                          : `추가 ${r.added} · 갱신 ${r.updated} · 주석 대기 ${r.pending} · 지움 ${r.removed} · 건너뜀 ${r.skipped.length}`}
                     </span>
                     {r.skipped.length > 0 && (
                       <ul class="skips">
@@ -111,7 +113,7 @@ export function PackScreen({ db, onChanged }: Props) {
                   <div class="file-info">
                     <span class="file-name">{f.path}</span>
                     <span class="level-count">
-                      문장 {f.items} · 주석 대기 {f.pending} · 건너뜀 {f.skipped}
+                      {fileKind(f.path) === 'vocab' ? `단어와 표현 ${f.vocab}` : `문장 ${f.items} · 주석 대기 ${f.pending}`} · 건너뜀 {f.skipped}
                       {f.at !== undefined && ' · ' + stamp(f.at)}
                     </span>
                   </div>

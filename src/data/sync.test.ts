@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contentsUrl, explainFailure, packFiles, planSync } from './sync.ts'
+import { contentsUrl, explainFailure, fileKind, planSync, remoteFiles } from './sync.ts'
 
 describe('문장 저장소 주소', () => {
   it('파일 목록과 파일의 주소를 만든다', () => {
@@ -17,15 +17,20 @@ describe('문장 저장소의 파일 목록', () => {
     { type: 'dir', name: 'level-old.jsonl', sha: 'd' },
   ]
 
-  it('문장 파일만 이름 순으로 고른다', () => {
-    expect(packFiles(listing)).toEqual([
+  it('문장 파일과 단어장 파일만 이름 순으로 고른다', () => {
+    expect(remoteFiles(listing)).toEqual([
       { name: 'level-01.jsonl', sha: 'a' },
       { name: 'level-02.jsonl', sha: 'b' },
+      { name: 'vocab-01.jsonl', sha: 'v' },
     ])
   })
 
+  it('파일 이름으로 종류를 가린다', () => {
+    expect(['level-01.jsonl', 'vocab-12.jsonl', 'README.md', 'level-01.json'].map(fileKind)).toEqual(['pack', 'vocab', null, null])
+  })
+
   it('목록이 아니면 이유를 담아 throw한다', () => {
-    expect(() => packFiles({ message: 'x' })).toThrow('파일 목록')
+    expect(() => remoteFiles({ message: 'x' })).toThrow('파일 목록')
   })
 
   it('바뀐 파일만 받고, 사라진 파일은 지우고, 그대로인 파일은 건드리지 않는다', () => {

@@ -1,4 +1,4 @@
-import type { Card, Grade, Item } from '../core/index.ts'
+import type { Card, Grade, Item, VocabEntry } from '../core/index.ts'
 import { Sentence } from './Sentence.tsx'
 import { ROLE_NAME, pick, words } from './text.ts'
 
@@ -71,8 +71,8 @@ function Verdict({ res }: { res: Grade }) {
   )
 }
 
-/** 채점 뒤에 보여 주는 내용: 판정 요약, 정답 구조, 성분별 판정, 해석, 끊어 읽기, 구문 포인트. */
-export function Result({ item, res }: { item: Item; res: Grade }) {
+/** 채점 뒤에 보여 주는 내용: 판정 요약, 정답 구조, 성분별 판정, 해석, 끊어 읽기, 구문 포인트, 이 문장의 단어와 표현. */
+export function Result({ item, res, vocab }: { item: Item; res: Grade; vocab: VocabEntry[] }) {
   const hasClause = item.groups.some((g) => g.k === 'e')
   return (
     <>
@@ -155,6 +155,20 @@ export function Result({ item, res }: { item: Item; res: Grade }) {
           <ul class="points">
             {item.points.map((p) => (
               <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {vocab.length > 0 && (
+        <>
+          <h2>단어와 표현</h2>
+          <ul class="chunks">
+            {vocab.map((v) => (
+              <li key={v.id}>
+                <span class="en">{v.term}</span>
+                <span class="kr">{v.ko}</span>
+              </li>
             ))}
           </ul>
         </>

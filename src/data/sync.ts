@@ -8,18 +8,23 @@ export function contentsUrl(file?: string): string {
   return `https://api.github.com/repos/${PACKS.repo}/contents${file === undefined ? '' : '/' + encodeURIComponent(file)}?ref=${PACKS.branch}`
 }
 
-/** 저장소에 있는 문장 파일. sha는 내용이 바뀌면 달라지는 값이다. */
+/** 저장소에서 받는 파일. sha는 내용이 바뀌면 달라지는 값이다. */
 export interface RemoteFile {
   name: string
   sha: string
 }
 
-/** 파일 목록 응답에서 문장 파일(level-*.jsonl)만 고른다. */
-export function packFiles(listing: unknown): RemoteFile[] {
+/** 파일 이름으로 종류를 가린다. 문장 파일은 level-*.jsonl, 단어장 파일은 vocab-*.jsonl이고 나머지는 받지 않는다. */
+export function fileKind(name: string): 'pack' | 'vocab' | null {
+  return /^level-.*\.jsonl$/.test(name) ? 'pack' : /^vocab-.*\.jsonl$/.test(name) ? 'vocab' : null
+}
+
+/** 파일 목록 응답에서 문장 파일과 단어장 파일만 고른다. 이름 순이라 문장 파일이 먼저 온다. */
+export function remoteFiles(listing: unknown): RemoteFile[] {
   if (!Array.isArray(listing)) throw new Error('문장 저장소의 파일 목록을 읽을 수 없습니다.')
   const out: RemoteFile[] = []
   for (const e of listing as { type?: unknown; name?: unknown; sha?: unknown }[]) {
-    if (e?.type === 'file' && typeof e.name === 'string' && typeof e.sha === 'string' && /^level-.*\.jsonl$/.test(e.name)) {
+    if (e?.type === 'file' && typeof e.name === 'string' && typeof e.sha === 'string' && fileKind(e.name)) {
       out.push({ name: e.name, sha: e.sha })
     }
   }

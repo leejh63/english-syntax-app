@@ -15,10 +15,13 @@ interface Props {
   /** 번호를 눌렀을 때. */
   onPick: (id: string) => void
   onReset: (scope: ResetScope) => void
+  /** 이 레벨의 단어장 항목 수. */
+  vocabCount: number
+  onVocab: () => void
 }
 
-/** 문장 목록. 번호 격자 위에 시작 방식 세 가지를 둔다. */
-export function LevelScreen({ ids, progress, summary, onStart, onPick, onReset }: Props) {
+/** 문장 목록. 번호 격자 위에 시작 방식 세 가지와 단어장, 기록 초기화를 둔다. */
+export function LevelScreen({ ids, progress, summary, onStart, onPick, onReset, vocabCount, onVocab }: Props) {
   // 기록 초기화는 범위를 고른 뒤 한 번 더 확인한다. null은 닫힘, 'pick'은 범위를 고르는 중이다.
   const [reset, setReset] = useState<null | 'pick' | ResetScope>(null)
   const st = levelStats(ids, progress)
@@ -48,6 +51,57 @@ export function LevelScreen({ ids, progress, summary, onStart, onPick, onReset }
         </button>
       </div>
 
+      <div class="acts">
+        <button type="button" class="tb" disabled={!vocabCount} onClick={onVocab}>
+          단어장{vocabCount ? ` ${vocabCount}` : ''}
+        </button>
+        <button type="button" class="tb" disabled={!count('all') || reset !== null} onClick={() => setReset('pick')}>
+          기록 초기화
+        </button>
+      </div>
+
+      {reset !== null && (
+        <section class="reset" aria-label="기록 초기화">
+          {reset === 'pick' && (
+            <>
+              <p>이 레벨에서 지울 표시를 고르세요. 풀이 기록은 남습니다.</p>
+              <div class="acts">
+                {SCOPES.map((scope) => (
+                  <button type="button" class="tb" key={scope} disabled={!count(scope)} onClick={() => setReset(scope)}>
+                    {SCOPE_LABEL[scope]} {count(scope)}
+                  </button>
+                ))}
+                <button type="button" class="tb" onClick={() => setReset(null)}>
+                  취소
+                </button>
+              </div>
+            </>
+          )}
+          {reset !== 'pick' && (
+            <>
+              <p>
+                {SCOPE_LABEL[reset]} {count(reset)}개를 지웁니다.
+              </p>
+              <div class="acts">
+                <button
+                  type="button"
+                  class="tb danger"
+                  onClick={() => {
+                    onReset(reset)
+                    setReset(null)
+                  }}
+                >
+                  지우기
+                </button>
+                <button type="button" class="tb" onClick={() => setReset(null)}>
+                  취소
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       <ol class="nums">
         {ids.map((id, k) => {
           const status = progress[id]?.status
@@ -66,51 +120,6 @@ export function LevelScreen({ ids, progress, summary, onStart, onPick, onReset }
           )
         })}
       </ol>
-
-      <section class="reset" aria-label="기록 초기화">
-        {reset === null && (
-          <button type="button" class="tb" disabled={!count('all')} onClick={() => setReset('pick')}>
-            기록 초기화
-          </button>
-        )}
-        {reset === 'pick' && (
-          <>
-            <p>이 레벨에서 지울 표시를 고르세요. 풀이 기록은 남습니다.</p>
-            <div class="acts">
-              {SCOPES.map((scope) => (
-                <button type="button" class="tb" key={scope} disabled={!count(scope)} onClick={() => setReset(scope)}>
-                  {SCOPE_LABEL[scope]} {count(scope)}
-                </button>
-              ))}
-              <button type="button" class="tb" onClick={() => setReset(null)}>
-                취소
-              </button>
-            </div>
-          </>
-        )}
-        {reset !== null && reset !== 'pick' && (
-          <>
-            <p>
-              {SCOPE_LABEL[reset]} {count(reset)}개를 지웁니다.
-            </p>
-            <div class="acts">
-              <button
-                type="button"
-                class="tb danger"
-                onClick={() => {
-                  onReset(reset)
-                  setReset(null)
-                }}
-              >
-                지우기
-              </button>
-              <button type="button" class="tb" onClick={() => setReset(null)}>
-                취소
-              </button>
-            </div>
-          </>
-        )}
-      </section>
     </main>
   )
 }

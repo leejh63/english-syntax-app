@@ -1,6 +1,6 @@
 import { openDB } from 'idb'
 import type { DBSchema, IDBPDatabase } from 'idb'
-import type { Part, Progress, RawItem } from '../core/index.ts'
+import type { Part, Progress, RawItem, VocabEntry } from '../core/index.ts'
 
 /** 출처 안의 파일 하나. 문장 수와 주석 대기 수는 저장하지 않고 items와 pending에서 센다. */
 export interface FileRecord {
@@ -43,6 +43,17 @@ export interface PendingRecord {
   text: string
 }
 
+export interface VocabRecord {
+  /** 항목 id. 앱 전체에서 하나뿐이다. */
+  id: string
+  file: string
+  /** 파일 안에서의 순서. 단어장에 나오는 순서를 정한다. */
+  line: number
+  level: number
+  /** 파일에 적힌 원본. 앱을 시작할 때마다 다시 검증해서 쓴다. */
+  raw: VocabEntry
+}
+
 export interface AttemptRecord {
   id?: number
   itemId: string
@@ -63,19 +74,24 @@ interface Schema extends DBSchema {
   progress: { key: string; value: Progress }
   attempts: { key: number; value: AttemptRecord }
   settings: { key: string; value: unknown }
+  vocab: { key: string; value: VocabRecord; indexes: { file: string } }
 }
 
 export type AppDb = IDBPDatabase<Schema>
 
 export function openAppDb(): Promise<AppDb> {
-  return openDB<Schema>('english-syntax-app', 1, {
-    upgrade(db) {
-      db.createObjectStore('sources', { keyPath: 'id' })
-      db.createObjectStore('items', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
-      db.createObjectStore('pending', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
-      db.createObjectStore('progress', { keyPath: 'itemId' })
-      db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true })
-      db.createObjectStore('settings')
+  return openDB<Schema>('english-syntax-app', 2, {
+    // 이미 쓰고 있는 기기는 자기 판 다음부터만 거친다.
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore('sources', { keyPath: 'id' })
+        db.createObjectStore('items', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
+        db.createObjectStore('pending', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
+        db.createObjectStore('progress', { keyPath: 'itemId' })
+        db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true })
+        db.createObjectStore('settings')
+      }
+      if (oldVersion < 2) db.createObjectStore('vocab', { keyPath: 'id' }).createIndex('file', 'file')
     },
   })
 }
