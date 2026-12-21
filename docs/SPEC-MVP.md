@@ -23,7 +23,7 @@
 
 ## 이미 있는 것
 
-- `src/core`: `parsePackText`(팩 읽기와 건너뛰기), `prepare`(문장 검증), `parseMarked`(표기 해석), `gradeItem`(채점). 테스트 24개.
+- `src/core`: `parsePackText`(팩 읽기와 건너뛰기), `prepare`(문장 검증), `parseMarked`(표기 해석), `gradeItem`(채점). 테스트 28개.
 - `src/ui`: 풀이 화면(`Solve`, `Sentence`, `Result`)과 풀이 상태(`solve-state`). 작업 순서 1번의 결과다. 테스트 8개.
 - `src/core/session.ts`: 시작 방식별 문장 순서, 진도 계산, 기록 초기화 대상. 테스트 10개.
 - `src/data`: IndexedDB 구조(`db.ts`)와 읽고 쓰는 함수(`store.ts`). 작업 순서 3번의 결과다.

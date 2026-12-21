@@ -169,6 +169,54 @@ describe('채점: 나눠 잡은 답', () => {
   })
 })
 
+describe('성분 기준: 같은 역할이 두 번 나오는 문장', () => {
+  const item = (text: string, parse: string): Item => {
+    const p = prepare({ id: 'x', level: 5, text, parse, ko: '가' })
+    if (p.kind !== 'item') throw new Error('문장 검증 실패')
+    return p.item
+  }
+  const roles = (it: Item) => it.parts.map((p) => p.r).join(' ')
+  const whole = (it: Item) => gradeItem(it, it.parts.map((p) => ({ ...p })))
+
+  it('가주어 it과 진주어는 둘 다 S이고 따로 채점한다', () => {
+    const it = item('It is unlikely that the plan will work.', '[S It] [V is] [C unlikely] [S that the plan will work].')
+    expect(roles(it)).toBe('S V C S')
+    expect(whole(it).perfect).toBe(true)
+    // 진주어를 빠뜨린 답
+    const g = gradeItem(it, [P('S', 0, 0), P('V', 1, 1), P('C', 2, 2)])
+    expect(g.cards.map((c) => c.status)).toEqual(['exact', 'exact', 'exact', 'missing'])
+    expect(g.perfect).toBe(false)
+  })
+
+  it('가목적어 it과 진목적어는 둘 다 O다', () => {
+    const it = item('Most people find it difficult to break old habits.', '[S Most people] [V find] [O it] [C difficult] [O to break old habits].')
+    expect(roles(it)).toBe('S V O C O')
+    expect(whole(it).perfect).toBe(true)
+  })
+
+  it('부사어를 강조하는 It is ... that은 S V M M이고 that절의 동사는 V가 아니다', () => {
+    const it = item('It was only then that I understood.', '[S It] [V was] [M only then] [M that I understood].')
+    expect(roles(it)).toBe('S V M M')
+    expect(whole(it).perfect).toBe(true)
+    const g = gradeItem(it, [P('S', 0, 0), P('V', 1, 1), P('M', 2, 3), P('M', 4, 4), P('S', 5, 5), P('V', 6, 6)])
+    expect(g.cards[3].status).toBe('range')
+    expect(g.extras.map((x) => x.r)).toEqual(['S', 'V'])
+    expect(g.perfect).toBe(false)
+  })
+
+  it('등위 접속된 주절은 절마다 성분을 적고 접속사는 어느 성분에도 넣지 않는다', () => {
+    const it = item('Few would dispute the point, yet disagreement remains.', '[S Few] [V would dispute] [O the point], yet [S disagreement] [V remains].')
+    expect(roles(it)).toBe('S V O S V')
+    expect(it.parts.some((p) => p.s <= 5 && 5 <= p.e)).toBe(false)
+    expect(whole(it).perfect).toBe(true)
+    // 접속사를 뒤 절의 주어에 붙인 답
+    const g = gradeItem(it, [P('S', 0, 0), P('V', 1, 2), P('O', 3, 4), P('S', 5, 6), P('V', 7, 7)])
+    expect(g.cards[3].status).toBe('range')
+    expect(g.cards[3].added).toEqual([5])
+    expect(g.perfect).toBe(false)
+  })
+})
+
 describe('팩 읽기: 건너뛰는 규칙', () => {
   const good = (id: string) => JSON.stringify({ id, level: 3, text: 'A b c.', parse: '[S A] [V b] [O c].', ko: '가' })
 

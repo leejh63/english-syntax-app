@@ -42,7 +42,7 @@
 
 ## 성분을 나누는 기준
 
-지금까지 시범 문장 12개에 적용한 기준이다.
+문장 저장소의 문장에 적용한 기준이다.
 
 - **V는 동사 덩어리 전체다.** 조동사, 완료, 수동, 부정어를 포함한다. `has been challenged`, `cannot be ruled out`, `might have attached`는 각각 하나의 V다.
 - **도치로 갈라진 동사는 V 두 조각이다.** `did those ... begin`은 `[V did] [S those ...] [V begin]`.
@@ -51,6 +51,12 @@
 - **절이 성분이면 절 전체가 그 성분이다.** that절 주어는 S, whether절 보어는 C, how절 목적어는 O.
 - **부사절, 양보의 전치사구, If가 생략된 조건절은 M이다.**
 - **동사 뒤의 to부정사가 목적어면 O다.** `begin to question ...`은 `[V begin] [O to question ...]`. `[V begin to question] [O ...]`도 `alts`로 인정한다.
+- **가주어 it과 진주어는 둘 다 S다.** `[S it] [V is] [C unlikely] [S that the discoveries ... would have been made when they were]`. 진주어가 that절이든 to부정사구든 같다.
+- **가목적어 it과 진목적어는 둘 다 O다.** `[S Most people] [V find] [O it] [C difficult] [O to break old habits]`.
+- **부사어를 강조하는 `It is ... that ...`은 It이 S, be동사가 V, 강조되는 부사구나 부사절이 M, that 이하가 M이다.** `[S It] [V was] [M only when my father stopped asking ...] [M that I realized ...]`. that절 안의 동사는 V로 적지 않는다.
+- **등위 접속사로 이어진 주절은 절마다 성분을 따로 적는다.** 접속사는 `[ ]` 밖에 둔다. `[S Few] [V would dispute] [O the importance ...], yet [S considerable disagreement] [V remains] [M over the circumstances ...]`.
+
+같은 역할이 한 문장에 두 번 나오면 성분도 둘이다. 채점은 성분마다 따로 한다.
 
 ## 채점
 
@@ -114,10 +120,8 @@
 
 문장을 늘리기 전에 정한다.
 
-- 가주어와 진주어, 가목적어의 표기
 - there 구문
 - 전치사구를 M으로 볼지 동사에 붙일지(`depend on`, `attach weight to`)
-- 강조 구문(`It is ... that`)과 비교 구문(`the more ..., the less ...`)
-- 주절이 둘 이상인 문장(등위 접속)
+- 명사를 강조하는 강조 구문(`It was the printer that ...`)과 비교 구문(`the more ..., the less ...`)
 - 간접 목적어와 직접 목적어, 목적격 보어를 따로 표시할지
 - 절 속 성분의 표기(S′, V′). 절 속 구조 풀이에 필요하다
