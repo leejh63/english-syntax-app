@@ -79,3 +79,14 @@ export interface Grade {
   traps: Trap[]
   revealed: boolean
 }
+
+/** 문장의 상태. 마지막으로 채점한 결과다. 정답 보기로 연 문장은 wrong이다. */
+export type Status = 'ok' | 'wrong'
+
+export interface Progress {
+  itemId: string
+  status: Status
+  attempts: number
+  /** 마지막으로 채점한 시각(ms). */
+  lastAt: number
+}

@@ -1,0 +1,69 @@
+import { openDB } from 'idb'
+import type { DBSchema, IDBPDatabase } from 'idb'
+import type { Part, Progress, RawItem } from '../core/index.ts'
+
+/** 문장이 들어온 곳. seed는 앱에 내장된 문장이다. */
+export interface SourceRecord {
+  id: string
+  kind: 'seed' | 'local' | 'github'
+  name: string
+}
+
+export interface ItemRecord {
+  /** 문장 id. 앱 전체에서 하나뿐이다. */
+  id: string
+  sourceId: string
+  file: string
+  /** 파일 안에서의 순서. 레벨 화면의 번호를 정한다. */
+  line: number
+  level: number
+  /** 팩에 적힌 원본. 앱을 시작할 때마다 다시 검증해서 쓴다. */
+  raw: RawItem
+}
+
+/** 원문만 있고 정답 구조가 없는 문장. */
+export interface PendingRecord {
+  id: string
+  sourceId: string
+  file: string
+  line: number
+  level: number
+  text: string
+}
+
+export interface AttemptRecord {
+  id?: number
+  itemId: string
+  at: number
+  user: Part[]
+  exact: number
+  total: number
+  perfect: boolean
+  revealed: boolean
+  /** 문장이 나온 뒤 채점까지 걸린 시간. */
+  ms: number
+}
+
+interface Schema extends DBSchema {
+  sources: { key: string; value: SourceRecord }
+  items: { key: string; value: ItemRecord; indexes: { sourceId: string } }
+  pending: { key: string; value: PendingRecord; indexes: { sourceId: string } }
+  progress: { key: string; value: Progress }
+  attempts: { key: number; value: AttemptRecord }
+  settings: { key: string; value: unknown }
+}
+
+export type AppDb = IDBPDatabase<Schema>
+
+export function openAppDb(): Promise<AppDb> {
+  return openDB<Schema>('english-syntax-app', 1, {
+    upgrade(db) {
+      db.createObjectStore('sources', { keyPath: 'id' })
+      db.createObjectStore('items', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
+      db.createObjectStore('pending', { keyPath: 'id' }).createIndex('sourceId', 'sourceId')
+      db.createObjectStore('progress', { keyPath: 'itemId' })
+      db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true })
+      db.createObjectStore('settings')
+    },
+  })
+}

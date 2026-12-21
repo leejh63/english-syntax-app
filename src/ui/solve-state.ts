@@ -29,7 +29,8 @@ export type SolveAction =
   | { type: 'undo' }
   | { type: 'grade'; item: Item; revealed: boolean }
 
-export const initialSolve: SolveState = { user: [], sel: null, edit: -1, hist: [], res: null }
+/** user는 이어서 풀 때 되살릴 성분이다. */
+export const initSolve = (user: Part[] = []): SolveState => ({ user, sel: null, edit: -1, hist: [], res: null })
 
 export function solveReducer(st: SolveState, act: SolveAction): SolveState {
   // 채점 뒤에는 바뀌지 않는다. 다시 풀 때는 화면이 상태를 새로 만든다.

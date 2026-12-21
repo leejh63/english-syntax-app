@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import seed from '../seed/starter.jsonl?raw'
 import { parsePackText } from '../core/index.ts'
-import { initialSolve, solveReducer } from './solve-state.ts'
+import { initSolve, solveReducer } from './solve-state.ts'
 import type { SolveAction, SolveState } from './solve-state.ts'
 
 const item = parsePackText(seed).items.find((x) => x.id === 'L03-4')!
-const run = (acts: SolveAction[], from: SolveState = initialSolve) => acts.reduce(solveReducer, from)
+const run = (acts: SolveAction[], from: SolveState = initSolve()) => acts.reduce(solveReducer, from)
 const tap = (i: number): SolveAction => ({ type: 'tap', i })
 
 describe('풀이 상태', () => {
@@ -55,6 +55,14 @@ describe('풀이 상태', () => {
     const back2 = run([{ type: 'undo' }], back1)
     expect(back2.user).toEqual([{ r: 'S', s: 0, e: 0 }])
     expect(run([{ type: 'undo' }, { type: 'undo' }], back2).user).toEqual([])
+  })
+
+  it('저장해 둔 성분에서 이어서 시작할 수 있다', () => {
+    const st = run([tap(9), { type: 'assign', r: 'V' }], initSolve([{ r: 'S', s: 0, e: 8 }]))
+    expect(st.user).toEqual([
+      { r: 'S', s: 0, e: 8 },
+      { r: 'V', s: 9, e: 9 },
+    ])
   })
 
   it('채점하면 결과가 생기고 그 뒤의 조작은 무시된다', () => {

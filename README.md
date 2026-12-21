@@ -10,6 +10,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `src/core/` | 표기 해석, 검증, 채점. 순수 함수 |
+| `src/data/` | IndexedDB 저장 |
 | `src/ui/` | Preact 화면과 풀이 상태 |
 | `src/seed/starter.jsonl` | 내장 시범 문장 |
 | `prototype/index.html` | 화면과 동작의 기준 구현 |

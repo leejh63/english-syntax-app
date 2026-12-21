@@ -107,22 +107,19 @@ button {
 
 .top {
   grid-area: top;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
   align-items: center;
-  gap: 6px 10px;
-  padding: 10px 16px 8px;
+  gap: 10px;
+  padding: 10px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .brand {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
 }
 .vp {
   margin: 0;
@@ -132,55 +129,170 @@ button {
   text-align: right;
   line-height: 1.3;
 }
-.fontbtn {
+.iconbtn {
+  flex: none;
   width: 44px;
-  height: 40px;
+  height: 44px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   font-weight: 700;
   cursor: pointer;
 }
-.levels {
-  grid-column: 1/-1;
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 2px 0 4px;
-  scrollbar-width: none;
+
+/* 레벨 목록과 문장 목록. 풀이 화면과 달리 한 칸을 통째로 쓴다. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 14px 16px 28px;
 }
-.levels::-webkit-scrollbar {
-  display: none;
+@media (min-width: 600px) {
+  .page {
+    grid-column: 1 / -1;
+    grid-row: 2 / 4;
+  }
 }
-.lv {
-  position: relative;
-  flex: none;
-  min-width: 42px;
-  height: 40px;
+.notice {
+  margin: 0;
+  padding: 24px 16px;
+  color: var(--quiet);
+}
+.level-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.level-card {
+  width: 100%;
+  min-height: 76px;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 14px;
   border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+.level-card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.level-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+.level-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+.level-bar {
+  display: flex;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.level-bar .ok {
+  background: var(--good);
+}
+.level-bar .wrong {
+  background: var(--bad);
+}
+.summary {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--good);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+.starts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.start {
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+.start:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.nums {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+}
+.num {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  border: 1.5px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.lv[aria-current="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+.num[data-status="ok"] {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface));
 }
-.lv[data-done]::after {
-  content: "";
+.num[data-status="wrong"] {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, var(--surface));
+}
+.num[data-status]::after {
   position: absolute;
   right: 5px;
-  top: 5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--warn);
+  top: 2px;
+  font-size: 11px;
+  font-weight: 700;
 }
-.lv[data-done="ok"]::after {
-  background: var(--good);
+.num[data-status="ok"]::after {
+  content: "✓";
+  color: var(--good);
+}
+.num[data-status="wrong"]::after {
+  content: "✕";
+  color: var(--bad);
+}
+.reset {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 8px;
+}
+.reset p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.tb.danger {
+  border-color: var(--bad);
+  color: var(--bad);
 }
 
 .stage {

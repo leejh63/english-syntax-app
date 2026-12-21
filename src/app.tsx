@@ -1,70 +1,181 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import seed from './seed/starter.jsonl?raw'
-import { parsePackText } from './core/index.ts'
-import { ScreenInfo } from './ui/ScreenInfo.tsx'
+import { advance, applyAttempt, currentId, recordResult, resetTargets, sessionSummary, startSession } from './core/index.ts'
+import type { Grade, Item, Mode, Part, ProgressMap, ResetScope, Session } from './core/index.ts'
+import { openAppDb } from './data/db.ts'
+import type { AppDb } from './data/db.ts'
+import { clearDraft, clearProgress, getDraft, getFont, loadItems, loadProgress, saveAttempt, setDraft, setFont, syncSeed } from './data/store.ts'
+import type { Draft } from './data/store.ts'
+import { LevelList } from './ui/LevelList.tsx'
+import { LevelScreen } from './ui/LevelScreen.tsx'
 import { Solve } from './ui/Solve.tsx'
-
-const loaded = parsePackText(seed)
-for (const s of loaded.skipped) console.warn('내장 문장 건너뜀', s.at, s.id, s.reason)
-const ITEMS = loaded.items
+import { TopBar } from './ui/TopBar.tsx'
+import { bootView, useNav } from './ui/nav.ts'
+import type { View } from './ui/nav.ts'
 
 const FONT_SIZES = ['18px', '20px', '23px']
+const MODE_LABEL: Record<Mode, string> = { seq: '순서대로', random: '무작위', review: '틀린 문장 복습' }
 
-/** 문장의 마지막 채점 결과. ok는 정답, try는 풀어 봤지만 정답이 아님. */
-type Done = Record<string, 'ok' | 'try'>
+/** 앱을 시작할 때 저장소에서 읽어 온 것. */
+interface Boot {
+  db: AppDb
+  items: Item[]
+  progress: ProgressMap
+  font: number
+  /** 풀다가 닫은 묶음. 그 문장이 아직 있을 때만 쓴다. */
+  draft: Draft | null
+  view: View
+}
+
+async function boot(): Promise<Boot> {
+  const db = await openAppDb()
+  await syncSeed(db, seed)
+  const [items, progress, font, saved] = await Promise.all([loadItems(db), loadProgress(db), getFont(db), getDraft(db)])
+  const draft = saved && items.some((it) => it.id === currentId(saved.session)) ? saved : null
+  if (saved && !draft) await clearDraft(db)
+  // 브라우저가 저장소를 임의로 비우지 않도록 요청한다. 거절되어도 앱은 동작한다.
+  void navigator.storage?.persist?.()
+  return { db, items, progress, font: font ?? 1, draft, view: bootView(draft?.session ?? null) }
+}
 
 export function App() {
-  const [idx, setIdx] = useState(0)
+  const [state, setState] = useState<Boot | { error: string } | null>(null)
+  useEffect(() => {
+    boot().then(setState, (err: unknown) => setState({ error: err instanceof Error ? err.message : String(err) }))
+  }, [])
+  if (!state) return <p class="notice">불러오는 중</p>
+  if ('error' in state) return <p class="notice">저장소를 열 수 없습니다. 브라우저의 사이트 데이터 저장이 막혀 있는지 확인하세요. ({state.error})</p>
+  return <Main boot={state} />
+}
+
+function Main({ boot }: { boot: Boot }) {
+  const { db, items } = boot
+  const nav = useNav(boot.view)
+  const view = nav.view
+  const [progress, setProgress] = useState(boot.progress)
+  const [font, setFontState] = useState(boot.font)
   // 같은 문장을 다시 풀 때 풀이 화면을 새로 만들기 위한 번호다.
   const [round, setRound] = useState(0)
-  const [font, setFont] = useState(1)
-  const [done, setDone] = useState<Done>({})
-  const item = ITEMS[idx]
+  const [summary, setSummary] = useState<{ level: number; solved: number; correct: number } | null>(null)
+  // 앱을 열면서 되살릴 성분. 그 문장을 처음 그릴 때 한 번만 쓴다.
+  const restore = useRef(boot.draft ? { id: currentId(boot.draft.session), user: boot.draft.user } : null)
+
+  const byId = useMemo(() => new Map(items.map((it) => [it.id, it])), [items])
+  const idsByLevel = useMemo(() => {
+    const map = new Map<number, string[]>()
+    for (const it of items) map.set(it.level, [...(map.get(it.level) ?? []), it.id])
+    return map
+  }, [items])
 
   useEffect(() => {
     document.documentElement.style.setProperty('--fs', FONT_SIZES[font])
   }, [font])
 
-  const go = (next: number) => {
-    setIdx((next + ITEMS.length) % ITEMS.length)
-    setRound((r) => r + 1)
+  // 풀이 화면을 벗어나면 풀던 묶음은 끝난 것이다.
+  const solving = view.name === 'solve'
+  useEffect(() => {
+    if (!solving) void clearDraft(db)
+  }, [solving, db])
+
+  const cycleFont = () => {
+    const next = (font + 1) % FONT_SIZES.length
+    setFontState(next)
+    void setFont(db, next)
+  }
+
+  const begin = (session: Session | null) => {
+    if (!session) return
+    restore.current = null
+    setSummary(null)
+    setRound(0)
+    void setDraft(db, { session, user: [] })
+    nav.push({ name: 'solve', session })
+  }
+
+  if (view.name === 'levels') {
+    return (
+      <div class="app">
+        <TopBar title="구문 분석" onFont={cycleFont} />
+        <LevelList idsByLevel={idsByLevel} progress={progress} onOpen={(level) => nav.push({ name: 'level', level })} />
+      </div>
+    )
+  }
+
+  if (view.name === 'level') {
+    const level = view.level
+    const ids = idsByLevel.get(level) ?? []
+    const reset = (scope: ResetScope) => {
+      const targets = resetTargets(ids, progress, scope)
+      const next = { ...progress }
+      for (const id of targets) delete next[id]
+      setProgress(next)
+      void clearProgress(db, targets)
+    }
+    return (
+      <div class="app">
+        <TopBar title={'레벨 ' + level} onBack={nav.back} onFont={cycleFont} />
+        <LevelScreen
+          ids={ids}
+          progress={progress}
+          summary={summary?.level === level ? summary : null}
+          onStart={(mode) => begin(startSession(level, mode, ids, progress))}
+          onPick={(id) => begin(startSession(level, 'seq', ids, progress, { from: id }))}
+          onReset={reset}
+        />
+      </div>
+    )
+  }
+
+  const session = view.session
+  const item = byId.get(currentId(session))
+  if (!item) {
+    // 이력에 남은 묶음의 문장이 저장소에서 사라진 경우다.
+    return (
+      <div class="app">
+        <TopBar title={'레벨 ' + session.level} onBack={nav.back} onFont={cycleFont} />
+        <p class="notice">이 문장은 더 이상 없습니다. 뒤로 가서 다시 시작하세요.</p>
+      </div>
+    )
+  }
+  const next = advance(session)
+
+  const graded = (grade: Grade, user: Part[], ms: number) => {
+    const at = Date.now()
+    const updated = applyAttempt(progress[item.id], item.id, grade.perfect, at)
+    setProgress({ ...progress, [item.id]: updated })
+    void saveAttempt(db, { itemId: item.id, at, user, exact: grade.exact, total: grade.total, perfect: grade.perfect, revealed: grade.revealed, ms }, updated)
+    const after = recordResult(session, item.id, grade.perfect)
+    nav.replace({ name: 'solve', session: after })
+    void setDraft(db, { session: after, user: [] })
+  }
+  const goNext = () => {
+    restore.current = null
+    if (next) {
+      setRound(0)
+      nav.replace({ name: 'solve', session: next })
+      void setDraft(db, { session: next, user: [] })
+    } else {
+      setSummary({ level: session.level, ...sessionSummary(session) })
+      nav.back()
+    }
   }
 
   return (
     <div class="app">
-      <header class="top">
-        <h1 class="brand">구문 분석</h1>
-        <ScreenInfo />
-        <button type="button" class="fontbtn" aria-label="글자 크기 바꾸기" onClick={() => setFont((f) => (f + 1) % FONT_SIZES.length)}>
-          가
-        </button>
-        <nav class="levels" aria-label="문장">
-          {ITEMS.map((it, i) => {
-            const d = done[it.id]
-            return (
-              <button
-                type="button"
-                class="lv"
-                key={it.id}
-                aria-current={i === idx ? 'true' : undefined}
-                data-done={d}
-                aria-label={'레벨 ' + it.level + (d === 'ok' ? ', 정답' : d ? ', 풀어 봄' : '')}
-                onClick={() => go(i)}
-              >
-                {it.level}
-              </button>
-            )
-          })}
-        </nav>
-      </header>
-
+      <TopBar title={'레벨 ' + session.level} onBack={nav.back} onFont={cycleFont} />
       <Solve
         key={item.id + ':' + round}
         item={item}
-        meta={'레벨 ' + item.level + ' · 문장 ' + (idx + 1) + ' / ' + ITEMS.length}
-        onGraded={(perfect) => setDone((d) => (perfect ? { ...d, [item.id]: 'ok' } : d[item.id] === 'ok' ? d : { ...d, [item.id]: 'try' }))}
-        onRetry={() => setRound((r) => r + 1)}
-        onNext={() => go(idx + 1)}
+        meta={MODE_LABEL[session.mode] + ' · ' + (session.pos + 1) + ' / ' + session.queue.length}
+        initialUser={restore.current?.id === item.id && round === 0 ? restore.current.user : []}
+        nextLabel={next ? '다음 문장' : '마치기'}
+        onDraft={(user) => void setDraft(db, { session, user })}
+        onGraded={graded}
+        onRetry={() => {
+          restore.current = null
+          setRound((r) => r + 1)
+        }}
+        onNext={goNext}
       />
     </div>
   )

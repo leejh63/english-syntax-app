@@ -1,10 +1,10 @@
 import { useEffect, useReducer, useRef } from 'preact/hooks'
 import { ROLES } from '../core/index.ts'
-import type { Item } from '../core/index.ts'
+import type { Grade, Item, Part } from '../core/index.ts'
 import { Result } from './Result.tsx'
 import { Sentence } from './Sentence.tsx'
 import type { ViewPart } from './Sentence.tsx'
-import { initialSolve, solveReducer } from './solve-state.ts'
+import { initSolve, solveReducer } from './solve-state.ts'
 import { ROLE_NAME, words } from './text.ts'
 
 /** 이 폭부터 두 단이다. styles.css의 미디어 쿼리와 같은 값이어야 한다. */
@@ -12,23 +12,36 @@ export const WIDE_QUERY = '(min-width:600px)'
 
 interface Props {
   item: Item
-  /** 문장 위에 적는 위치 표시. 예: 레벨 3 · 문장 3 / 12 */
+  /** 문장 위에 적는 위치 표시. 예: 순서대로 · 3 / 12 */
   meta: string
-  /** 채점하거나 정답을 열었을 때. perfect는 정답 여부다. */
-  onGraded: (perfect: boolean) => void
+  /** 이어서 풀 때 되살릴 성분. */
+  initialUser: Part[]
+  /** 다음으로 넘어가는 버튼의 글자. 마지막 문장에서는 마치기다. */
+  nextLabel: string
+  /** 지정한 성분이 바뀔 때마다. 풀던 상태를 저장하는 데 쓴다. */
+  onDraft: (user: Part[]) => void
+  /** 채점하거나 정답을 열었을 때. ms는 문장이 나온 뒤 걸린 시간이다. */
+  onGraded: (grade: Grade, user: Part[], ms: number) => void
   onRetry: () => void
   onNext: () => void
 }
 
 /** 문장 하나의 풀이 화면. 문장이 바뀌거나 다시 풀 때는 key를 바꿔 새로 만든다. */
-export function Solve({ item, meta, onGraded, onRetry, onNext }: Props) {
-  const [st, dispatch] = useReducer(solveReducer, initialSolve)
+export function Solve({ item, meta, initialUser, nextLabel, onDraft, onGraded, onRetry, onNext }: Props) {
+  const [st, dispatch] = useReducer(solveReducer, initialUser, initSolve)
   const sideRef = useRef<HTMLElement>(null)
+  const startedAt = useRef(Date.now())
   const res = st.res
 
   useEffect(() => {
+    // 처음 그릴 때의 성분은 이미 저장된 것이므로 다시 알리지 않는다.
+    if (st.user !== initialUser && !res) onDraft(st.user)
+    // 성분이 바뀔 때만 알린다.
+  }, [st.user])
+
+  useEffect(() => {
     if (!res) return
-    onGraded(res.perfect)
+    onGraded(res, st.user, Date.now() - startedAt.current)
     const side = sideRef.current
     if (!side) return
     // 두 단에서는 결과 칸의 맨 위로, 한 단에서는 결과가 시작하는 곳으로 옮긴다.
@@ -125,7 +138,7 @@ export function Solve({ item, meta, onGraded, onRetry, onNext }: Props) {
               다시 풀기
             </button>
             <button type="button" class="go" onClick={onNext}>
-              다음 문장
+              {nextLabel}
             </button>
           </div>
         ) : (

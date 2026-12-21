@@ -1,5 +1,5 @@
 import { prepare } from './parse.ts'
-import type { Item } from './types.ts'
+import type { Item, RawItem } from './types.ts'
 
 /** 건너뛴 문장. at은 줄 번호(줄 단위 파일) 또는 항목 번호(JSON 배열)다. */
 export interface Skipped {
@@ -83,4 +83,10 @@ export function parsePackText(text: string): LoadResult {
     take(raw, k + 1)
   })
   return res
+}
+
+/** 검증하면서 붙인 값을 떼고 팩에 적힌 원본만 남긴다. 저장할 때 쓴다. */
+export function toRaw(item: Item): RawItem {
+  const { id, level, text, parse, ko, chunks, points, notes, traps, alts } = item
+  return { id, level, text, parse, ko, chunks, points, notes, traps, alts }
 }
