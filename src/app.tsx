@@ -1,24 +1,71 @@
+import { useEffect, useState } from 'preact/hooks'
 import seed from './seed/starter.jsonl?raw'
 import { parsePackText } from './core/index.ts'
+import { ScreenInfo } from './ui/ScreenInfo.tsx'
+import { Solve } from './ui/Solve.tsx'
 
-// 뼈대 확인용 화면이다. 내장 시범 문장이 엔진을 통과하는지만 보여 준다.
-// 실제 화면은 docs/SPEC-MVP.md의 순서대로 prototype/index.html을 옮겨 만든다.
 const loaded = parsePackText(seed)
+for (const s of loaded.skipped) console.warn('내장 문장 건너뜀', s.at, s.id, s.reason)
+const ITEMS = loaded.items
+
+const FONT_SIZES = ['18px', '20px', '23px']
+
+/** 문장의 마지막 채점 결과. ok는 정답, try는 풀어 봤지만 정답이 아님. */
+type Done = Record<string, 'ok' | 'try'>
 
 export function App() {
+  const [idx, setIdx] = useState(0)
+  // 같은 문장을 다시 풀 때 풀이 화면을 새로 만들기 위한 번호다.
+  const [round, setRound] = useState(0)
+  const [font, setFont] = useState(1)
+  const [done, setDone] = useState<Done>({})
+  const item = ITEMS[idx]
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--fs', FONT_SIZES[font])
+  }, [font])
+
+  const go = (next: number) => {
+    setIdx((next + ITEMS.length) % ITEMS.length)
+    setRound((r) => r + 1)
+  }
+
   return (
-    <main class="skeleton">
-      <h1>구문 분석</h1>
-      <p>
-        뼈대 상태: 시범 문장 {loaded.items.length}개 로드, 건너뜀 {loaded.skipped.length}개, 주석 대기 {loaded.pending.length}개
-      </p>
-      <ol>
-        {loaded.items.map((it) => (
-          <li key={it.id}>
-            레벨 {it.level} · {it.tokens.length}단어 · 성분 {it.parts.map((p) => p.r).join(' ')}
-          </li>
-        ))}
-      </ol>
-    </main>
+    <div class="app">
+      <header class="top">
+        <h1 class="brand">구문 분석</h1>
+        <ScreenInfo />
+        <button type="button" class="fontbtn" aria-label="글자 크기 바꾸기" onClick={() => setFont((f) => (f + 1) % FONT_SIZES.length)}>
+          가
+        </button>
+        <nav class="levels" aria-label="문장">
+          {ITEMS.map((it, i) => {
+            const d = done[it.id]
+            return (
+              <button
+                type="button"
+                class="lv"
+                key={it.id}
+                aria-current={i === idx ? 'true' : undefined}
+                data-done={d}
+                aria-label={'레벨 ' + it.level + (d === 'ok' ? ', 정답' : d ? ', 풀어 봄' : '')}
+                onClick={() => go(i)}
+              >
+                {it.level}
+              </button>
+            )
+          })}
+        </nav>
+      </header>
+
+      <Solve
+        key={item.id + ':' + round}
+        item={item}
+        meta={'레벨 ' + item.level + ' · 문장 ' + (idx + 1) + ' / ' + ITEMS.length}
+        onGraded={(perfect) => setDone((d) => (perfect ? { ...d, [item.id]: 'ok' } : d[item.id] === 'ok' ? d : { ...d, [item.id]: 'try' }))}
+        onRetry={() => setRound((r) => r + 1)}
+        onNext={() => go(idx + 1)}
+      />
+    </div>
   )
 }
