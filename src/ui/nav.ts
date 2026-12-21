@@ -2,7 +2,12 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Session } from '../core/index.ts'
 
 /** 화면. 브라우저 이력에 그대로 넣으므로 값만 담는다. */
-export type View = { name: 'levels' } | { name: 'packs' } | { name: 'level'; level: number } | { name: 'solve'; session: Session }
+export type View =
+  | { name: 'levels' }
+  | { name: 'packs' }
+  | { name: 'settings' }
+  | { name: 'level'; level: number }
+  | { name: 'solve'; session: Session }
 
 const ROOT: View = { name: 'levels' }
 const stored = (): View | undefined => (history.state as { view?: View } | null)?.view

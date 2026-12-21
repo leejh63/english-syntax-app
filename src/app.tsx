@@ -4,11 +4,12 @@ import { advance, applyAttempt, currentId, recordResult, resetTargets, sessionSu
 import type { Grade, Item, Mode, Part, ProgressMap, ResetScope, Session } from './core/index.ts'
 import { openAppDb } from './data/db.ts'
 import type { AppDb } from './data/db.ts'
-import { clearDraft, clearProgress, getDraft, getFont, loadItems, loadProgress, saveAttempt, setDraft, setFont, syncSeed } from './data/store.ts'
+import { clearAllProgress, clearDraft, clearProgress, getDraft, getFont, loadItems, loadProgress, saveAttempt, setDraft, setFont, syncSeed } from './data/store.ts'
 import type { Draft } from './data/store.ts'
 import { LevelList } from './ui/LevelList.tsx'
 import { LevelScreen } from './ui/LevelScreen.tsx'
 import { PackScreen } from './ui/PackScreen.tsx'
+import { SettingsScreen } from './ui/SettingsScreen.tsx'
 import { Solve } from './ui/Solve.tsx'
 import { TopBar } from './ui/TopBar.tsx'
 import { bootView, useNav } from './ui/nav.ts'
@@ -79,11 +80,11 @@ function Main({ boot }: { boot: Boot }) {
     if (!solving) void clearDraft(db)
   }, [solving, db])
 
-  const cycleFont = () => {
-    const next = (font + 1) % FONT_SIZES.length
+  const changeFont = (next: number) => {
     setFontState(next)
     void setFont(db, next)
   }
+  const cycleFont = () => changeFont((font + 1) % FONT_SIZES.length)
 
   // 팩을 지우면 그 팩이 덮어썼던 내장 문장을 되살려야 하므로 내장 문장부터 다시 맞춘다.
   const reloadItems = async () => {
@@ -109,6 +110,7 @@ function Main({ boot }: { boot: Boot }) {
           progress={progress}
           onOpen={(level) => nav.push({ name: 'level', level })}
           onPacks={() => nav.push({ name: 'packs' })}
+          onSettings={() => nav.push({ name: 'settings' })}
         />
       </div>
     )
@@ -119,6 +121,24 @@ function Main({ boot }: { boot: Boot }) {
       <div class="app">
         <TopBar title="팩 관리" onBack={nav.back} onFont={cycleFont} />
         <PackScreen db={db} onChanged={reloadItems} />
+      </div>
+    )
+  }
+
+  if (view.name === 'settings') {
+    return (
+      <div class="app">
+        <TopBar title="설정" onBack={nav.back} onFont={cycleFont} />
+        <SettingsScreen
+          db={db}
+          font={font}
+          onFont={changeFont}
+          marked={Object.keys(progress).length}
+          onResetAll={() => {
+            setProgress({})
+            void clearAllProgress(db)
+          }}
+        />
       </div>
     )
   }

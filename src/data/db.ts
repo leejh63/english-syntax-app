@@ -9,6 +9,8 @@ export interface FileRecord {
   at?: number
   /** 가져올 때 건너뛴 문장 수. */
   skipped: number
+  /** GitHub가 준 변경 식별값. 저장소의 값과 다르면 다시 받는다. GitHub 출처에만 있다. */
+  sha?: string
 }
 
 /** 문장이 들어온 곳. seed는 앱에 내장된 문장이다. */

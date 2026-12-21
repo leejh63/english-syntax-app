@@ -12,10 +12,8 @@ export function ScreenInfo() {
     return () => removeEventListener('resize', on)
   }, [])
   return (
-    <p class="vp" aria-label="화면 정보">
-      화면 {v.w}×{v.h}
-      <br />
-      배율 {v.dpr.toFixed(2)} · {v.wide ? '두 단' : '한 단'}
+    <p class="level-count">
+      화면 {v.w}×{v.h} · 배율 {v.dpr.toFixed(2)} · {v.wide ? '두 단' : '한 단'}
     </p>
   )
 }

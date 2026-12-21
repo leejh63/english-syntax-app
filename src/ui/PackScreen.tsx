@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { AppDb } from '../data/db.ts'
+import { syncGithub } from '../data/github.ts'
 import { LOCAL, importText, listSources, removePack } from '../data/packs.ts'
 import type { FileReport, SourceView } from '../data/plan.ts'
+import { getGithub } from '../data/store.ts'
 import { stamp } from './text.ts'
 
 interface Props {
@@ -19,38 +21,59 @@ interface Target {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err))
 const stored = (r: FileReport) => r.added + r.updated + r.pending > 0
 
-/** 팩 관리. 붙여넣기와 파일로 문장을 가져오고, 출처와 파일 단위로 지운다. */
+/** 팩 관리. GitHub, 파일, 붙여넣기로 문장을 가져오고, 출처와 파일 단위로 지운다. */
 export function PackScreen({ db, onChanged }: Props) {
   const [sources, setSources] = useState<SourceView[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [reports, setReports] = useState<FileReport[] | null>(null)
+  // GitHub 업데이트 확인의 요약. 파일별 결과 위에 보여 준다.
+  const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [repo, setRepo] = useState('')
   // 삭제는 한 번 더 확인한다.
   const [ask, setAsk] = useState<Target | null>(null)
   const picker = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     listSources(db).then(setSources, (err: unknown) => setError(message(err)))
+    void getGithub(db).then((cfg) => setRepo(cfg.repo + ' · ' + cfg.branch + (cfg.path ? ' · ' + cfg.path : '')))
   }, [db])
 
   /** 저장소를 바꾸는 일을 하고, 도중에 실패해도 화면을 저장소의 실제 상태로 맞춘다. */
   const run = async (work: () => Promise<void>) => {
     setBusy(true)
     setError(null)
+    setNote(null)
     try {
       await work()
     } catch (err) {
-      setError(message(err))
+      setError('처리하지 못했습니다. (' + message(err) + ')')
     }
     try {
       await onChanged()
       setSources(await listSources(db))
     } catch (err) {
-      setError(message(err))
+      setError('처리하지 못했습니다. (' + message(err) + ')')
     }
     setBusy(false)
   }
+
+  const update = () =>
+    run(async () => {
+      const r = await syncGithub(db, await getGithub(db))
+      if (r.error) setError(r.error)
+      // 파일 목록도 받지 못했으면 결과로 보여 줄 것이 없다.
+      if (r.error && !r.files.length && !r.unchanged && !r.removed.length) {
+        setReports(null)
+        return
+      }
+      setReports(r.files)
+      setNote(
+        `받은 파일 ${r.files.length} · 그대로인 파일 ${r.unchanged} · 지운 파일 ${r.removed.length}` +
+          (r.removed.length ? ` (${r.removed.join(', ')})` : ''),
+      )
+    })
 
   const openFiles = (input: HTMLInputElement) => {
     const files = [...(input.files ?? [])]
@@ -59,7 +82,7 @@ export function PackScreen({ db, onChanged }: Props) {
     if (!files.length) return
     void run(async () => {
       const out: FileReport[] = []
-      for (const f of files) out.push(await importText(db, LOCAL, f.name, await f.text(), Date.now()))
+      for (const f of files) out.push(await importText(db, LOCAL, f.name, await f.text(), { at: Date.now() }))
       setReports(out)
     })
   }
@@ -68,7 +91,7 @@ export function PackScreen({ db, onChanged }: Props) {
     run(async () => {
       const at = Date.now()
       // 붙여넣기는 이름이 없으므로 시각으로 파일을 구분한다.
-      const r = await importText(db, LOCAL, '붙여넣기 ' + stamp(at, true), text, at)
+      const r = await importText(db, LOCAL, '붙여넣기 ' + stamp(at, true), text, { at })
       setReports([r])
       // 저장된 문장이 없으면 고쳐서 다시 넣을 수 있게 글을 남긴다.
       if (stored(r)) setText('')
@@ -95,10 +118,14 @@ export function PackScreen({ db, onChanged }: Props) {
   )
 
   return (
-    <main class="page packs">
+    <main class="page split">
       <div class="col">
         <section class="panel" aria-label="가져오기">
           <h2>가져오기</h2>
+          <button type="button" class="start" disabled={busy} onClick={update}>
+            GitHub 업데이트 확인
+          </button>
+          <p class="level-count">{repo}</p>
           {/* accept를 두지 않는다. Android의 파일 선택기는 .jsonl의 종류를 몰라 고를 수 없게 막을 수 있다. */}
           <input ref={picker} type="file" multiple hidden onChange={(e) => openFiles(e.currentTarget)} />
           <button type="button" class="start" disabled={busy} onClick={() => picker.current?.click()}>
@@ -117,11 +144,12 @@ export function PackScreen({ db, onChanged }: Props) {
           </button>
         </section>
 
-        {error && <p class="summary bad">처리하지 못했습니다. ({error})</p>}
+        {error && <p class="summary bad">{error}</p>}
 
         {reports && (
           <section class="panel" aria-label="가져오기 결과">
             <h2>가져오기 결과</h2>
+            {note && <p class="level-count">{note}</p>}
             <ul class="files">
               {reports.map((r) => (
                 <li key={r.file} class="file">
