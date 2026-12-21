@@ -1,8 +1,6 @@
 import { parsePackText, prepare, toRaw } from '../core/index.ts'
 import type { Item, Part, Progress, ProgressMap, Session } from '../core/index.ts'
 import type { AppDb, AttemptRecord } from './db.ts'
-import { DEFAULT_GITHUB } from './sync.ts'
-import type { GithubConfig } from './sync.ts'
 
 const SEED = 'seed'
 const SEED_FILE = 'starter.jsonl'
@@ -78,7 +76,3 @@ export const setFont = (db: AppDb, font: number) => db.put('settings', font, 'fo
 export const getDraft = async (db: AppDb): Promise<Draft | undefined> => (await db.get('settings', 'draft')) as Draft | undefined
 export const setDraft = (db: AppDb, draft: Draft) => db.put('settings', draft, 'draft')
 export const clearDraft = (db: AppDb) => db.delete('settings', 'draft')
-
-/** GitHub 문장 저장소 설정. 토큰이 들어 있으므로 이 기기에만 두고 백업에 넣지 않는다. */
-export const getGithub = async (db: AppDb): Promise<GithubConfig> => ((await db.get('settings', 'github')) as GithubConfig | undefined) ?? DEFAULT_GITHUB
-export const setGithub = (db: AppDb, cfg: GithubConfig) => db.put('settings', cfg, 'github')

@@ -3,7 +3,7 @@ import type { AppDb } from '../data/db.ts'
 import { syncGithub } from '../data/github.ts'
 import { listSources } from '../data/packs.ts'
 import type { FileReport, SourceView } from '../data/plan.ts'
-import { getGithub } from '../data/store.ts'
+import { PACKS } from '../data/sync.ts'
 import { stamp } from './text.ts'
 
 interface Props {
@@ -23,11 +23,9 @@ export function PackScreen({ db, onChanged }: Props) {
   // 업데이트 확인의 요약. 파일별 결과 위에 보여 준다.
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [repo, setRepo] = useState('')
 
   useEffect(() => {
     listSources(db).then(setSources, (err: unknown) => setError(message(err)))
-    void getGithub(db).then((cfg) => setRepo(cfg.repo + ' · ' + cfg.branch + (cfg.path ? ' · ' + cfg.path : '')))
   }, [db])
 
   const update = async () => {
@@ -35,7 +33,7 @@ export function PackScreen({ db, onChanged }: Props) {
     setError(null)
     setNote(null)
     try {
-      const r = await syncGithub(db, await getGithub(db))
+      const r = await syncGithub(db)
       if (r.error) setError(r.error)
       // 파일 목록도 받지 못했으면 결과로 보여 줄 것이 없다.
       if (r.error && !r.files.length && !r.unchanged && !r.removed.length) {
@@ -63,7 +61,9 @@ export function PackScreen({ db, onChanged }: Props) {
           <button type="button" class="start" disabled={busy} onClick={() => void update()}>
             문장·단어 저장소 업데이트 확인
           </button>
-          <p class="level-count">{repo}</p>
+          <p class="level-count">
+            {PACKS.repo} · {PACKS.branch}
+          </p>
         </section>
 
         {error && <p class="summary bad">{error}</p>}

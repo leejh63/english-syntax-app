@@ -350,23 +350,7 @@ button {
   border-left-color: var(--bad);
 }
 
-/* 설정 */
-.field {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--quiet);
-}
-.field input {
-  width: 100%;
-  height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  font: 15px var(--ui);
-}
+/* 설정에서 고른 글자 크기 */
 .tb[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);

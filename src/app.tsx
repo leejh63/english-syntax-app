@@ -130,7 +130,6 @@ function Main({ boot }: { boot: Boot }) {
       <div class="app">
         <TopBar title="설정" onBack={nav.back} onFont={cycleFont} />
         <SettingsScreen
-          db={db}
           font={font}
           onFont={changeFont}
           marked={Object.keys(progress).length}

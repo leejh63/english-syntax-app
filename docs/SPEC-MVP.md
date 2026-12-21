@@ -18,7 +18,7 @@
 | 추가해도 되는 의존성 | `idb`(IndexedDB 래퍼), `vite-plugin-pwa`(서비스 워커와 매니페스트) |
 | 화면 전환 | 라우터 라이브러리 없이 앱 상태로 전환한다. 화면을 브라우저 이력에 얹어 기기의 뒤로 가기가 앱 안에서 동작한다(`src/ui/nav.ts`) |
 | 배포 | GitHub Pages. `main`에 올리면 GitHub Actions가 배포한다. 주소는 https://leejh63.github.io/english-syntax-app/ |
-| 문장 저장소 | 앱과 별도의 공개 저장소 `leejh63/english-syntax-packs`. 루트에 문장 파일 `level-NN.jsonl`과 단어장 파일 `vocab-NN.jsonl` |
+| 문장 저장소 | 앱과 별도의 공개 저장소 `leejh63/english-syntax-packs`의 `main` 브랜치. 루트에 문장 파일 `level-NN.jsonl`과 단어장 파일 `vocab-NN.jsonl`. 주소는 앱에 고정되어 있다(`src/data/sync.ts`의 `PACKS`) |
 | 대상 브라우저 | Android Chrome. iOS Safari는 대상이 아니다 |
 
 ## 이미 있는 것
@@ -29,7 +29,7 @@
 - `src/data`: IndexedDB 구조(`db.ts`)와 읽고 쓰는 함수(`store.ts`). 작업 순서 3번의 결과다.
 - `src/ui`의 `LevelList`, `LevelScreen`, `nav.ts`: 레벨 목록, 문장 목록, 화면 전환. 작업 순서 3번의 결과다.
 - `src/data/plan.ts`(받은 파일을 저장하는 계획과 출처별 목록. 테스트 5개), `src/data/packs.ts`(받은 파일 저장, 사라진 파일 삭제, 목록), `src/ui/PackScreen.tsx`: 작업 순서 4번의 결과다.
-- `src/data/sync.ts`(저장소 설정, 주소, 받을 파일 정하기, 오류 설명. 테스트 9개), `src/data/github.ts`(요청과 업데이트 확인), `src/ui/SettingsScreen.tsx`: 작업 순서 5번의 결과다.
+- `src/data/sync.ts`(문장 저장소 주소, 받을 파일 정하기, 오류 설명. 테스트 6개), `src/data/github.ts`(요청과 업데이트 확인), `src/ui/SettingsScreen.tsx`: 작업 순서 5번의 결과다.
 - `src/seed/starter.jsonl`: 시범 문장 12개.
 - `.github/workflows/deploy.yml`: 테스트, 빌드, Pages 배포. 작업 순서 2번의 결과다.
 - `prototype/index.html`: 풀이 화면의 기준 구현. 상태 관리, 탭 동작, 결과 표시, 색과 글꼴 토큰이 모두 들어 있다. 이 파일의 `<script id="core">`는 `src/core`로 이미 옮겼다.
@@ -86,9 +86,9 @@
 ### 5. 설정
 
 - 글자 크기.
-- GitHub 문장 저장소: 소유자/저장소, 브랜치, 폴더 경로, 토큰(선택). 공개 저장소는 토큰을 비워 둔다.
 - 백업 내보내기와 복원.
 - 모든 레벨의 기록 초기화. 실행 전에 한 번 확인한다.
+- 문장 저장소의 주소. 보여 주기만 한다.
 - 화면 정보: 화면 폭과 높이, 배율, 현재 배치(한 단 또는 두 단).
 - 앱 버전: 패키지 버전과 빌드한 커밋. 기기에 열린 앱이 최신 배포본인지 확인하는 데 쓴다.
 
@@ -111,7 +111,7 @@
 | `pending` | 문장 id | 출처 id, 파일 경로, 파일 안의 순서, 레벨, 원문. 정답 구조가 없는 문장. 출처 id로 찾는 색인이 있다 |
 | `progress` | 문장 id | 상태(정답, 틀림), 시도 횟수, 마지막으로 푼 시각 |
 | `attempts` | 자동 번호 | 문장 id, 시각, 지정한 성분, 맞힌 수와 전체 수, 정답 여부, 정답 보기 여부, 걸린 시간 |
-| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음), `github`(저장소, 브랜치, 폴더, 토큰) |
+| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음) |
 | `vocab` | 항목 id | 출처 id, 파일 경로, 파일 안의 순서, 레벨, 파일에서 읽은 원본. 작업 순서 6번에서 추가한다 |
 
 - `items`에는 원본을 저장하고, 앱을 시작할 때 `prepare`로 다시 검증해서 쓴다. 검증 규칙이 바뀌어도 저장된 데이터와 어긋나지 않는다.
@@ -127,27 +127,25 @@
 
 ### GitHub 저장소
 
-GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS 허용), 공개 저장소는 토큰 없이 읽는다.
+GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS 허용), 공개 저장소라서 토큰 없이 읽는다.
 
-1. 파일 목록을 받는다. `GET /repos/{owner}/{repo}/contents/{폴더}?ref={브랜치}`. 응답 배열에서 이름이 `level-*.jsonl`인 파일을 고른다.
+1. 파일 목록을 받는다. `GET /repos/leejh63/english-syntax-packs/contents?ref=main`. 응답 배열에서 이름이 `level-*.jsonl`인 파일을 고른다.
 2. 파일마다 응답에 들어 있는 변경 식별값(`sha`)을 저장해 둔 값과 비교한다.
-3. 바뀐 파일만 내용을 받는다. 같은 주소에 파일 경로를 붙이고 `Accept: application/vnd.github.raw+json` 헤더를 보낸다.
+3. 바뀐 파일만 내용을 받는다. `contents` 뒤에 파일 이름을 붙이고 `Accept: application/vnd.github.raw+json` 헤더를 보낸다.
 4. 저장소에서 사라진 파일의 문장은 지운다. 진도 기록은 남긴다.
 
 단어장 파일 `vocab-*.jsonl`도 같은 목록에서 골라 같은 방식으로 받는다(작업 순서 6번).
 
 단어장 항목의 검증은 `src/core`에 둔다. `id`, `level`, `kind`, `term`, `ko`, `from`이 없거나 `kind`가 `word`, `phrase`가 아니거나 `word`에 `pos`가 없거나 `id`가 겹치면 그 줄을 건너뛴다. `from` 문장이 앱에 없으면 예문 없이, `in`이 그 문장에 없으면 강조 없이 보여 준다.
 
-- 토큰이 설정되어 있을 때만 `Authorization: Bearer <토큰>` 헤더를 붙인다.
 - 토큰 없는 요청은 IP당 시간당 60회로 제한된다. 그래서 바뀐 파일만 받고, 업데이트 확인은 사용자가 버튼을 누를 때만 한다.
 - 한도 초과나 네트워크 오류가 나면 이유를 보여 주고, 이미 받아 둔 문장은 그대로 둔다.
-- 토큰은 이 기기의 `settings`에만 저장하고 백업 파일에 넣지 않는다.
 - 한도 초과는 403이나 429에 `x-ratelimit-remaining: 0`으로 온다. `x-ratelimit-reset`의 시각을 알려 준다.
 - 받는 도중에 실패하면 그때까지 받은 파일은 둔다. 다음 확인 때 나머지를 받는다.
 - 파일을 다시 받으면 그 파일의 내용이 바뀐다. 새 내용에 없는 문장은 지운다.
 - 읽을 수 있는 문장이 하나도 없는 파일은 저장하지 않고 결과에만 남긴다.
 - 요청에 `cache: 'no-store'`를 쓴다. GitHub가 응답을 60초 동안 캐시하게 해서, 방금 고친 파일이 보이지 않을 수 있다.
-- API 버전 헤더는 보내지 않는다. 토큰이 없을 때 브라우저가 사전 요청 없이 호출하게 하기 위해서다.
+- API 버전 헤더는 보내지 않는다. 브라우저가 사전 요청 없이 호출하게 하기 위해서다.
 - 응답 필드와 상태 코드의 출처: https://docs.github.com/en/rest/repos/contents , https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
 
 ### 내장 문장
@@ -156,7 +154,7 @@ GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS �
 
 ## 백업
 
-- 내보내기: 진도, 풀이 기록, 설정(토큰 제외)을 JSON 파일 하나로 저장한다. 문장은 넣지 않는다. 문장 저장소에서 다시 받는다.
+- 내보내기: 진도, 풀이 기록, 설정을 JSON 파일 하나로 저장한다. 문장은 넣지 않는다. 문장 저장소에서 다시 받는다.
 - 복원: 파일을 골라 합친다. 같은 문장의 진도는 마지막으로 푼 시각이 더 늦은 쪽을 쓴다.
 
 ## 오프라인과 설치
@@ -182,4 +180,4 @@ GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS �
 
 ## 이번에 만들지 않는 것
 
-절 속 구조 풀이, 수식 대상 찾기, 간격 복습, 북마크, 힌트, 약점 통계, 앱 안 문장 편집, 끊어 읽기와 직독직해 모드, 단어 시험과 암기 표시, 계정과 기기 간 동기화, 붙여넣기나 파일로 문장 넣기, 앱 안에서 팩 삭제.
+절 속 구조 풀이, 수식 대상 찾기, 간격 복습, 북마크, 힌트, 약점 통계, 앱 안 문장 편집, 끊어 읽기와 직독직해 모드, 단어 시험과 암기 표시, 계정과 기기 간 동기화, 붙여넣기나 파일로 문장 넣기, 앱 안에서 팩 삭제, 저장소 주소 설정, 비공개 저장소 읽기(토큰).
