@@ -2,7 +2,9 @@ import { useState } from 'preact/hooks'
 import type { AppDb } from '../data/db.ts'
 import { PACKS } from '../data/sync.ts'
 import { BackupPanel } from './BackupPanel.tsx'
+import { OfflineInfo } from './OfflineInfo.tsx'
 import { ScreenInfo } from './ScreenInfo.tsx'
+import { UpdateNotice } from './UpdateNotice.tsx'
 
 const FONT_LABEL = ['작게', '보통', '크게']
 
@@ -16,10 +18,12 @@ interface Props {
   onResetAll: () => void
   /** 백업을 복원한 뒤에 부른다. 끝나면 화면의 진도와 글자 크기가 저장된 값으로 바뀌어 있다. */
   onRestored: () => Promise<void>
+  /** 새 버전을 받아 두었을 때만 있다. */
+  onUpdate?: () => void
 }
 
 /** 설정. 글자 크기, 전체 기록 초기화, 백업, 앱 정보. */
-export function SettingsScreen({ db, font, onFont, marked, onResetAll, onRestored }: Props) {
+export function SettingsScreen({ db, font, onFont, marked, onResetAll, onRestored, onUpdate }: Props) {
   const [asking, setAsking] = useState(false)
 
   return (
@@ -73,10 +77,12 @@ export function SettingsScreen({ db, font, onFont, marked, onResetAll, onRestore
         <section class="panel" aria-label="앱 정보">
           <h2>앱 정보</h2>
           <p class="level-count">버전 {__APP_VERSION__}</p>
+          {onUpdate && <UpdateNotice onApply={onUpdate} />}
           <p class="level-count">
             문장 저장소 {PACKS.repo} · {PACKS.branch}
           </p>
           <ScreenInfo />
+          <OfflineInfo />
         </section>
       </div>
     </main>

@@ -1,5 +1,6 @@
 import { levelStats } from '../core/index.ts'
 import type { ProgressMap } from '../core/index.ts'
+import { UpdateNotice } from './UpdateNotice.tsx'
 
 export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
@@ -10,12 +11,15 @@ interface Props {
   onOpen: (level: number) => void
   onPacks: () => void
   onSettings: () => void
+  /** 새 버전을 받아 두었을 때만 있다. */
+  onUpdate?: () => void
 }
 
 /** 첫 화면. 레벨마다 문장 수, 정답 수, 틀림 수를 보여 준다. */
-export function LevelList({ idsByLevel, progress, onOpen, onPacks, onSettings }: Props) {
+export function LevelList({ idsByLevel, progress, onOpen, onPacks, onSettings, onUpdate }: Props) {
   return (
     <main class="page">
+      {onUpdate && <UpdateNotice onApply={onUpdate} />}
       <div class="acts">
         <button type="button" class="tb" onClick={onPacks}>
           팩 관리

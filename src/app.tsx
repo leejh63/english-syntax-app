@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useRegisterSW } from 'virtual:pwa-register/preact'
 import seed from './seed/starter.jsonl?raw'
 import { advance, applyAttempt, currentId, recordResult, resetTargets, sessionSummary, startSession } from './core/index.ts'
 import type { Grade, Item, Mode, Part, ProgressMap, ResetScope, Session, VocabEntry } from './core/index.ts'
@@ -78,6 +79,12 @@ function Main({ boot }: { boot: Boot }) {
   const [summary, setSummary] = useState<{ level: number; solved: number; correct: number } | null>(null)
   // 앱을 열면서 되살릴 성분. 그 문장을 처음 그릴 때 한 번만 쓴다.
   const restore = useRef(boot.draft ? { id: currentId(boot.draft.session), user: boot.draft.user } : null)
+  // 서비스 워커를 등록한다. 새 버전을 받아 두면 needRefresh가 켜지고, 바꾸는 것은 사용자가 누를 때다.
+  const {
+    needRefresh: [needRefresh],
+    updateServiceWorker,
+  } = useRegisterSW()
+  const applyUpdate = needRefresh ? () => void updateServiceWorker() : undefined
 
   const byId = useMemo(() => new Map(items.map((it) => [it.id, it])), [items])
   const idsByLevel = useMemo(() => {
@@ -139,6 +146,7 @@ function Main({ boot }: { boot: Boot }) {
           onOpen={(level) => nav.push({ name: 'level', level })}
           onPacks={() => nav.push({ name: 'packs' })}
           onSettings={() => nav.push({ name: 'settings' })}
+          onUpdate={applyUpdate}
         />
       </div>
     )
@@ -170,6 +178,7 @@ function Main({ boot }: { boot: Boot }) {
             setProgress(await loadProgress(db))
             setFontState((await getFont(db)) ?? font)
           }}
+          onUpdate={applyUpdate}
         />
       </div>
     )
