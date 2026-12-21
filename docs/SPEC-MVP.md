@@ -7,7 +7,7 @@
 - 비행기 모드에서 앱이 실행되고 문장을 풀 수 있다.
 - 문장 저장소에서 새 문장을 받아도 기존 문장의 진도가 유지된다.
 - 화면 폭이 바뀌어도 풀던 문장과 지정한 성분이 그대로 남는다.
-- Android Chrome에서 홈 화면에 설치된다.
+- 삼성 인터넷에서 홈 화면에 설치된다.
 - GitHub의 문장 저장소에 문장을 추가하고 앱에서 업데이트 확인을 누르면, 앱 코드를 바꾸지 않고 그 문장이 풀이 목록에 나온다.
 
 ## 정해진 것
@@ -19,13 +19,13 @@
 | 화면 전환 | 라우터 라이브러리 없이 앱 상태로 전환한다. 화면을 브라우저 이력에 얹어 기기의 뒤로 가기가 앱 안에서 동작한다(`src/ui/nav.ts`) |
 | 배포 | GitHub Pages. `main`에 올리면 GitHub Actions가 배포한다. 주소는 https://leejh63.github.io/english-syntax-app/ |
 | 문장 저장소 | 앱과 별도의 공개 저장소 `leejh63/english-syntax-packs`의 `main` 브랜치. 루트에 문장 파일 `level-NN.jsonl`과 단어장 파일 `vocab-NN.jsonl`. 주소는 앱에 고정되어 있다(`src/data/sync.ts`의 `PACKS`) |
-| 대상 브라우저 | Android Chrome. iOS Safari는 대상이 아니다 |
+| 대상 브라우저 | 삼성 인터넷(Android). 실제로 쓰는 브라우저다. iOS Safari는 대상이 아니다 |
 
 ## 이미 있는 것
 
 - `src/core`: `parsePackText`(팩 읽기와 건너뛰기), `prepare`(문장 검증), `parseMarked`(표기 해석), `gradeItem`(채점). 테스트 28개.
 - `src/core/vocab.ts`(단어장 항목 검증과 파일 읽기. 테스트 8개), `src/ui/VocabScreen.tsx`: 작업 순서 6번의 결과다.
-- `src/data/backup.ts`(백업 파일 만들기, 읽기, 합치기. 테스트 5개), `src/data/backup-file.ts`(백업을 저장할 파일 고르기와 쓰기), `src/ui/BackupPanel.tsx`: 작업 순서 7번의 결과다.
+- `src/data/backup.ts`(백업 파일 만들기, 읽기, 합치기. 테스트 5개), `src/ui/BackupPanel.tsx`: 작업 순서 7번의 결과다.
 - `src/ui`: 풀이 화면(`Solve`, `Sentence`, `Result`)과 풀이 상태(`solve-state`). 작업 순서 1번의 결과다. 테스트 8개.
 - `src/core/session.ts`: 시작 방식별 문장 순서, 진도 계산, 기록 초기화 대상. 테스트 10개.
 - `src/data`: IndexedDB 구조(`db.ts`)와 읽고 쓰는 함수(`store.ts`). 작업 순서 3번의 결과다.
@@ -114,7 +114,7 @@
 | `pending` | 문장 id | 출처 id, 파일 경로, 파일 안의 순서, 레벨, 원문. 정답 구조가 없는 문장. 출처 id로 찾는 색인이 있다 |
 | `progress` | 문장 id | 상태(정답, 틀림), 시도 횟수, 마지막으로 푼 시각 |
 | `attempts` | 자동 번호 | 문장 id, 시각, 지정한 성분, 맞힌 수와 전체 수, 정답 여부, 정답 보기 여부, 걸린 시간 |
-| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음), `writeRefused`(이 브라우저가 고른 파일에 쓰는 것을 거부한 적이 있으면 true). 2판에서 두던 `backupFile`은 3판에서 지웠다 |
+| `settings` | 이름 | 값. `font`(글자 크기), `draft`(풀던 묶음). 2판과 3판에서 두던 `backupFile`, `writeRefused`는 4판에서 지웠다 |
 | `vocab` | 항목 id | 파일 이름, 파일 안의 순서, 레벨, 파일에서 읽은 원본. 파일 이름으로 찾는 색인이 있다. 저장소 2판에서 추가했다 |
 
 - `items`에는 원본을 저장하고, 앱을 시작할 때 `prepare`로 다시 검증해서 쓴다. 검증 규칙이 바뀌어도 저장된 데이터와 어긋나지 않는다. `vocab`도 같은 방식으로 `prepareVocab`을 쓴다.
@@ -171,14 +171,9 @@ GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS �
 
 ### 백업
 
-백업할 때마다 파일이 늘지 않도록, 저장할 파일을 파일 선택 창(`showSaveFilePicker`)으로 고르게 한다. 전에 만든 백업 파일을 고르면 덮어쓴다. Android Chrome은 132부터 지원한다(https://developer.chrome.com/docs/capabilities/web-apis/file-system-access).
+`syntax-backup-날짜.json`으로 내려받는다. 백업할 때마다 파일이 하나 생긴다. 파일 하나에 기록 전체가 들어가므로 가장 최근 파일만 있으면 된다.
 
-- 버튼을 누르면 먼저 창을 연다. 버튼을 누른 직후에만 열 수 있다. 제안하는 이름은 `syntax-backup.json`이다.
-- 고른 파일의 손잡이(`FileSystemFileHandle`)는 저장해 두지 않는다. Android Chrome은 손잡이의 권한을 다음 실행까지 유지하지 않아서(https://issues.chromium.org/issues/40101963), 저장해 둔 손잡이로는 다시 쓰지 못한다.
-- 창을 그냥 닫으면 아무것도 하지 않는다.
-- 창을 열지 못했거나 고른 파일에 쓰지 못하면 까닭을 알리고 내려받기로 백업한다.
-- 선택 창은 열어 주면서 쓰기는 거부하는 브라우저가 있다(`createWritable`이 `NotAllowedError`). 고르기 전에는 알 수 없고 고르면 빈 파일이 남으므로, 한 번 거부당하면 `settings`의 `writeRefused`에 적어 두고 그 브라우저에서는 창을 다시 열지 않는다. 백업 파일에는 넣지 않는다.
-- `showSaveFilePicker`가 없거나 `writeRefused`가 적힌 브라우저에서는 `syntax-backup-날짜.json`으로 내려받는다.
+파일 하나를 정해 덮어쓰는 방식은 쓰지 않는다. 삼성 인터넷은 `showSaveFilePicker` 창은 열어 주지만 고른 파일에 쓰는 것을 거부하고(`createWritable`이 `NotAllowedError`), 고른 자리에 빈 파일만 남긴다.
 
 ### 복원
 
@@ -218,4 +213,4 @@ GitHub REST API를 쓴다. 브라우저에서 직접 호출할 수 있고(CORS �
 
 ## 이번에 만들지 않는 것
 
-절 속 구조 풀이, 수식 대상 찾기, 간격 복습, 북마크, 힌트, 약점 통계, 앱 안 문장 편집, 끊어 읽기와 직독직해 모드, 단어 시험과 암기 표시, 계정과 기기 간 동기화, 자동 백업, 붙여넣기나 파일로 문장 넣기, 앱 안에서 팩 삭제, 저장소 주소 설정, 비공개 저장소 읽기(토큰).
+절 속 구조 풀이, 수식 대상 찾기, 간격 복습, 북마크, 힌트, 약점 통계, 앱 안 문장 편집, 끊어 읽기와 직독직해 모드, 단어 시험과 암기 표시, 계정과 기기 간 동기화, 자동 백업, 백업 파일 하나를 덮어쓰기, 붙여넣기나 파일로 문장 넣기, 앱 안에서 팩 삭제, 저장소 주소 설정, 비공개 저장소 읽기(토큰).
